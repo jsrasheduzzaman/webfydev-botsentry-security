@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Webfydev BotSentry Security
  * Description: A beginner-friendly anti-bot and WordPress security dashboard. The dashboard is an interactive UI demo; AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, Traffic Control, WordPress Hardening, the Manual Malware Scanner and the General & Privacy settings are live and save real options.
- * Version:     1.3.0
+ * Version:     1.4.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author:      BotSentry Security
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BOTSENTRY_VERSION', '1.3.0' );
+define( 'BOTSENTRY_VERSION', '1.4.0' );
 define( 'BOTSENTRY_PLUGIN_FILE', __FILE__ );
 define( 'BOTSENTRY_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOTSENTRY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -50,6 +50,14 @@ require_once BOTSENTRY_PLUGIN_DIR . 'includes/Scanner/class-wbss-malware-scanner
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-malware-scanner-admin.php';
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Policies/class-wbss-settings.php';
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-settings-admin.php';
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Logging/class-wbss-activity-log.php';
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-activity-admin.php';
+
+Wbss_Activity_Log::wbss_init();
+register_activation_hook( __FILE__, array( 'Wbss_Activity_Log', 'wbss_install' ) );
+register_deactivation_hook( __FILE__, array( 'Wbss_Activity_Log', 'wbss_stop' ) );
+add_action( 'wp_ajax_wbss_activity', array( 'Wbss_Activity_Admin', 'wbss_handle' ) );
+add_action( 'admin_post_wbss_activity_csv', array( 'Wbss_Activity_Admin', 'wbss_handle' ) );
 
 function botsentry_register_admin_menu() {
 	add_menu_page(
@@ -69,6 +77,7 @@ function botsentry_enqueue_admin_assets( $hook_suffix ) {
 		return;
 	}
 
+	wp_enqueue_script( 'wbss-activity', BOTSENTRY_PLUGIN_URL . 'assets/js/wbss-activity.js', array( 'botsentry-admin' ), BOTSENTRY_VERSION, true );
 	wp_enqueue_style(
 		'botsentry-admin',
 		BOTSENTRY_PLUGIN_URL . 'assets/css/admin.css',
@@ -114,6 +123,7 @@ function botsentry_render_admin_page() {
 				<p><?php esc_html_e( 'BotSentry Demo requires JavaScript. No security protection is active in this demo package.', 'botsentry-security' ); ?></p>
 			</div>
 		</noscript>
+		<template id="wbss-activity-template"><?php Wbss_Activity_Admin::wbss_render(); ?></template>
 		<template id="wbss-ai-crawler-template"><?php echo $wbss_ai_crawler_admin->render_fragment(); ?></template>
 		<template id="wbss-search-engine-template"><?php echo $wbss_search_engine_admin->render_fragment(); ?></template>
 		<template id="wbss-custom-user-agent-template"><?php echo $wbss_custom_user_agent_admin->render_fragment(); ?></template>

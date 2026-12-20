@@ -24,6 +24,7 @@ class Wbss_Custom_User_Agent_Enforcement {
 			return;
 		}
 
+		do_action( 'wbss_activity_match', 'custom', $rule, $rule['action'] );
 		if ( isset( $rule['action'] ) && 'block' === $rule['action'] ) {
 			self::block_request( $rule );
 		}

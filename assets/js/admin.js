@@ -14,7 +14,6 @@
 		trafficTab: 'rate',
 		hardeningTab: 'xmlrpc',
 		settingsTab: 'general',
-		activityFilter: 'all',
 		crawlerSearch: '',
 		crawlerCategory: 'all',
 		selected: {},
@@ -59,15 +58,6 @@
 		provider.enabled = true;
 		provider.defaultAction = provider.action;
 	});
-
-	var events = [
-		{ time: '2 min ago', type: 'AI crawler', source: 'GPTBot', outcome: 'Monitored', reason: 'Provider policy is set to Monitor', ip: '203.0.113.24', path: '/articles/example/' },
-		{ time: '8 min ago', type: 'Firewall', source: 'Suspicious request pattern', outcome: 'Monitored', reason: 'Demo rule matched a sample request', ip: '198.51.100.17', path: '/wp-login.php' },
-		{ time: '21 min ago', type: 'Search engine', source: 'Googlebot', outcome: 'Allowed', reason: 'Core search crawler default', ip: '192.0.2.42', path: '/' },
-		{ time: '39 min ago', type: 'Rate limiting', source: 'Repeated requests', outcome: 'Blocked', reason: 'Illustrative rate-limit event', ip: '203.0.113.88', path: '/search/' },
-		{ time: '1 hr ago', type: 'Social preview', source: 'facebookexternalhit', outcome: 'Allowed', reason: 'Social preview policy', ip: '198.51.100.45', path: '/product/demo/' },
-		{ time: '3 hrs ago', type: 'Login protection', source: 'Repeated login attempts', outcome: 'Blocked', reason: 'Illustrative login protection event', ip: '192.0.2.91', path: '/wp-login.php' }
-	];
 
 	function escapeHtml(value) {
 		return String(value).replace(/[&<>"']/g, function (character) {
@@ -128,11 +118,11 @@
 				'<div class="bs-brand">' +
 					'<span class="bs-brand-mark">' + icon('dashicons-shield-alt') + '</span>' +
 					'<span><strong>BotSentry</strong><small>SECURITY</small></span>' +
-					'<span class="bs-version">v1.3.0</span>' +
+					'<span class="bs-version">v1.4.0</span>' +
 				'</div>' +
 				'<div class="bs-topbar-right"><span class="bs-demo-pill">' + icon('dashicons-visibility') + ' DEMO MODE</span><span class="bs-admin-label">Free Edition Preview</span></div>' +
 			'</div>' +
-			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>Demo dashboard — most modules are previews.</strong><span>AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, robots.txt, Traffic Control, WordPress Hardening and the General & Privacy settings are live and save real options. Other dashboard metrics and activity use sample data; “Soon” labels mark features that are planned but not yet available.</span></div></div>' +
+			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>Demo dashboard — most modules are previews.</strong><span>AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, robots.txt, Traffic Control, WordPress Hardening and the General & Privacy settings are live and save real options. Activity shows recorded rule matches. Overview metrics and feeds use sample data; “Soon” labels mark features that are planned but not yet available.</span></div></div>' +
 			'<div class="bs-layout">' +
 				'<aside class="bs-sidebar" aria-label="BotSentry navigation">' +
 					'<div class="bs-nav-group"><div class="bs-nav-label">WORKSPACE</div>' +
@@ -347,9 +337,6 @@
 			'<button type="button" data-chart-metric="bandwidth" class="' + (state.chartMetric === 'bandwidth' ? 'is-active' : '') + '" aria-pressed="' + (state.chartMetric === 'bandwidth' ? 'true' : 'false') + '">Bandwidth saved</button></div>';
 		var periods = ['7', '14', '30'].map(function (period) {
 			return '<button type="button" data-chart-period="' + period + '" class="' + (state.chartPeriod === period ? 'is-active' : '') + '" aria-pressed="' + (state.chartPeriod === period ? 'true' : 'false') + '">' + period + ' days</button>';
-		}).join('');
-		var recent = events.slice(0, 4).map(function (event) {
-			return '<tr><td><span class="bs-event-type">' + escapeHtml(event.type) + '</span><small>' + escapeHtml(event.time) + '</small></td><td><strong>' + escapeHtml(event.source) + '</strong><small>' + escapeHtml(event.path) + '</small></td><td>' + statusBadge(event.outcome) + '</td><td class="bs-muted-cell">' + escapeHtml(event.reason) + '</td></tr>';
 		}).join('');
 		return pageHeader('OVERVIEW', 'Your website at a glance', 'Understand crawler activity, blocked traffic and estimated bandwidth savings.', '<button type="button" class="button button-primary bs-wp-button" data-view="crawlers">' + icon('dashicons-shield') + ' Review crawler rules</button>') +
 			'<div class="bs-protection-status"><div class="bs-status-icon">' + icon('dashicons-shield-alt') + '</div><div class="bs-status-copy"><strong>Demo analytics preview</strong><span>All charts and reports below use illustrative data. No live requests are inspected or blocked.</span></div><div class="bs-status-right">' + statusBadge('Demo') + '<small>Sample dashboard</small></div></div>' +
@@ -677,20 +664,6 @@
 			'<section class="bs-upgrade-bottom-cta"><div><strong>Ready for more advanced protection?</strong><p>Purchase and license activation will be available when the Pro add-on is released.</p></div><button type="button" class="button button-primary bs-wp-button" data-demo-action="purchase-pro">Purchase Pro ' + soonTag() + '</button></section>';
 	}
 
-	function activityView() {
-		var filtered = events.filter(function (event) {
-			return state.activityFilter === 'all' || event.outcome.toLowerCase() === state.activityFilter;
-		});
-		var rows = filtered.map(function (event) {
-			return '<tr><td><strong>' + escapeHtml(event.time) + '</strong><small>Sample timestamp</small></td><td><strong>' + escapeHtml(event.type) + '</strong><small>' + escapeHtml(event.source) + '</small></td><td><code>' + escapeHtml(event.ip) + '</code></td><td><code>' + escapeHtml(event.path) + '</code></td><td>' + statusBadge(event.outcome) + '</td><td>' + escapeHtml(event.reason) + '</td></tr>';
-		}).join('');
-		return pageHeader('ACTIVITY', 'Security activity', 'Review sample events and see how BotSentry will explain each decision.', '<button type="button" class="bs-outline-button" data-demo-action="export">' + icon('dashicons-download') + ' Export CSV preview</button>') +
-			'<div class="bs-activity-summary"><div><strong>6</strong><span>Sample events</span></div><div><strong>2</strong><span>Blocked</span></div><div><strong>2</strong><span>Allowed</span></div><div><strong>2</strong><span>Monitored</span></div></div>' +
-			'<div class="bs-panel"><div class="bs-activity-toolbar"><div><h2>Event history</h2><p>Demo data · Detailed event retention target for Free: 24 hours</p></div><div class="bs-activity-filters"><label class="bs-filter-label"><span>Period</span><select id="bs-activity-period"><option>24 hours</option><option>7 days</option><option>30 days</option></select></label><label class="bs-filter-label"><span>Outcome</span><select id="bs-activity-filter"><option value="all">All outcomes</option><option value="allowed"' + (state.activityFilter === 'allowed' ? ' selected' : '') + '>Allowed</option><option value="monitored"' + (state.activityFilter === 'monitored' ? ' selected' : '') + '>Monitored</option><option value="blocked"' + (state.activityFilter === 'blocked' ? ' selected' : '') + '>Blocked</option></select></label></div></div>' +
-			'<div class="bs-table-wrap"><table class="bs-table bs-activity-table"><thead><tr><th>TIME</th><th>EVENT</th><th>IP ADDRESS</th><th>REQUEST PATH</th><th>OUTCOME</th><th>REASON</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="bs-empty">No sample events match this filter.</td></tr>') + '</tbody></table></div><div class="bs-table-foot"><span>Showing ' + filtered.length + ' sample events</span><span>Real event logging is not active</span></div></div>' +
-			'<div class="bs-info-note bs-info-spaced">' + icon('dashicons-privacy') + '<span>Live event logs will be privacy-aware. Passwords, cookies, authorization headers and full request bodies will never be included in exports.</span></div>';
-	}
-
 	function settingsView() {
 		var tabs = [['general', 'General'], ['privacy', 'Privacy & Logs'], ['crawler', 'Crawler & robots.txt'], ['advanced', 'Advanced'], ['tools', 'Tools']];
 		var tabMarkup = tabs.map(function (tab) { return '<button type="button" class="bs-settings-tab ' + (state.settingsTab === tab[0] ? 'is-active' : '') + '" data-settings-tab="' + tab[0] + '">' + tab[1] + '</button>'; }).join('');
@@ -766,7 +739,10 @@
 		if (state.view === 'traffic') main.innerHTML = trafficControlView();
 		if (state.view === 'malware') main.innerHTML = pageHeader('PROTECTION', 'Malware Scanner', 'Run a manual, batched, non-destructive scan of core files and wp-content PHP files.') + malwareView();
 		if (state.view === 'hardening') main.innerHTML = hardeningView();
-		if (state.view === 'activity') main.innerHTML = activityView();
+		if (state.view === 'activity') {
+			main.innerHTML = '<div id="wbss-activity"></div>';
+			window.wbssMountActivity();
+		}
 		if (state.view === 'settings') main.innerHTML = settingsView();
 		if (state.view === 'upgrade') main.innerHTML = upgradeView();
 		if (state.view === 'crawlers' && state.crawlerTab === 'ai' && window.wbssMountAiCrawlerRules) {
@@ -809,7 +785,6 @@
 			'pro': 'Opening the BotSentry Pro add-on overview.',
 			'purchase-pro': 'Demo only: Pro checkout and license purchase are not configured yet. The purchase button will connect to the official checkout when the add-on is released.',
 			'scan': 'Demo only: no files were accessed or scanned. The real scanner will be implemented separately.',
-			'export': 'Demo only: no real activity data is available to export.',
 			'export-bandwidth': 'Demo only: bandwidth values are illustrative estimates. Report export will be implemented with analytics.',
 			'export-settings': 'Demo only: no settings have been stored or exported.',
 			'import-settings': 'Demo only: settings import is not active yet.',
@@ -980,10 +955,6 @@
 			state.crawlerCategory = event.target.value;
 			render();
 			return;
-		}
-		if (event.target.id === 'bs-activity-filter') {
-			state.activityFilter = event.target.value;
-			render();
 		}
 	});
 

@@ -35,6 +35,9 @@ class Wbss_Traffic_Control_Enforcement {
 		}
 
 		$count = Wbss_Rate_Limiting_Counter_Store::record_hit( $ip, $settings['window_seconds'] );
+		if ( $count > $settings['max_requests'] && 'monitor' === $settings['mode'] ) {
+			do_action( 'wbss_traffic_control_rate_monitored', $ip );
+		}
 		if ( $count > $settings['max_requests'] && 'enforce' === $settings['mode'] ) {
 			do_action( 'wbss_traffic_control_rate_limited', $ip, $count, 'rate_limit_enforced' );
 			self::send_rate_limit_response( $settings );

@@ -1276,3 +1276,13 @@ Roadmap step 9 (settings persistence half) is now live at `BotSentry > Settings 
 - **Compatibility check:** AJAX action `wbss_compatibility_check` inspects WordPress version, PHP version, HTTPS status, `robots.txt` physical file / `blog_public` compatibility, `DISALLOW_FILE_EDIT`, and active cache/SEO/ecommerce plugins (WooCommerce, Yoast SEO, Rank Math, WP Super Cache, W3 Total Cache, LiteSpeed Cache, Jetpack), rendering results into `#wbss-tools-compat-results`.
 - **Restore safe defaults:** Triggers the existing `wbss_reset_settings` (`scope=all`) after explicit confirmation and syncs mounted forms and badges.
 - **Admin UI:** `includes/Admin/class-wbss-settings-admin.php`, `botsentry-security.php`, `assets/js/admin.js`, `assets/js/wbss-settings.js`, and `assets/css/admin.css` preserve the exact `.bs-panel` / `.bs-panel-heading` / `.bs-tool-list` / `.bs-tool-item` demo layout. The `(Soon)` tag was removed from the `Tools` tab.
+
+## Activity implementation handoff — 1.4.0 (December 20, 2026)
+
+Activity now reads local `wbss_activity_log` records, not the sample Overview feed. Crawler and custom User-Agent decisions are logged at policy evaluation. Traffic Control emits IP and over-limit decisions. One request may match multiple rules. Logging is not crawler verification or a record of the final HTTP status for allowed requests.
+
+Privacy & Logs controls collection, 1/24-hour detail retention and masked, hashed or full IP storage. Expired events are excluded at query time; hourly WP-Cron cleanup deletes batches of 1,000 with follow-up jobs for backlogs. Storage changes do not rewrite existing records. Clear all activity removes them. Dashboard aggregates remain a preview, with a 30-day setting cap. Longer date filters cannot recover expired details.
+
+Administrators can filter, page, inspect and export the same retained data. Full-IP shortcuts prefill IP Management for review, without silently saving a rule. Activation and admin upgrades install the table; deactivation unschedules jobs and uninstall drops the table.
+
+Isolated PHP and Node fixtures covered privacy, filters, permissions, CSV escaping and pagination. Before release, verify activation/upgrade, database queries, crawler and IP enforcement, drawer keyboard navigation, IP review, CSV download, cron cleanup and uninstall on a supported WordPress installation. Run WPCS when available.

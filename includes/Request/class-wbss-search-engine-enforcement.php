@@ -47,6 +47,7 @@ class Wbss_Search_Engine_Enforcement {
 		}
 
 		if ( ! empty( $provider['protected_core'] ) ) {
+			do_action( 'wbss_activity_match', 'search', $provider, 'allow' );
 			return;
 		}
 
@@ -55,6 +56,7 @@ class Wbss_Search_Engine_Enforcement {
 		}
 
 		$action = Wbss_Search_Engine_Policies::get_action( $provider['id'] );
+		do_action( 'wbss_activity_match', 'search', $provider, $action );
 		if ( 'block' !== $action ) {
 			return;
 		}

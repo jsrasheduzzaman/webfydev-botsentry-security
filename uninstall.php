@@ -27,6 +27,10 @@ delete_option( 'wbss_scan_files' );
 delete_transient( 'wbss_core_checksums' );
 
 global $wpdb;
+wp_clear_scheduled_hook( 'wbss_activity_cleanup' );
+wp_clear_scheduled_hook( 'wbss_activity_backlog' );
+delete_option( 'wbss_activity_schema' );
+$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wbss_activity_log' ) );
 $wbss_rate_counters_table = $wpdb->prefix . 'wbss_rate_counters';
 $wpdb->query( "DROP TABLE IF EXISTS {$wbss_rate_counters_table}" );
 

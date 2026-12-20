@@ -51,6 +51,7 @@ class Wbss_Ai_Crawler_Enforcement {
 		}
 
 		$action = Wbss_Ai_Crawler_Policies::get_action( $provider['id'] );
+		do_action( 'wbss_activity_match', 'ai', $provider, $action );
 		if ( 'block' !== $action ) {
 			return;
 		}

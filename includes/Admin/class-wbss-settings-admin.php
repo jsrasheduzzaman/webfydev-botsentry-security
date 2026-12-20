@@ -246,7 +246,7 @@ class Wbss_Settings_Admin {
 
 <div class="bs-info-note">
 <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-<span><?php esc_html_e( 'These values are saved and validated now, but the security event logger that consumes them arrives in a later roadmap step. Setting them early means retention limits are respected from the day logging is enabled. Passwords, cookies and request bodies are never included in logs.', 'webfydev-botsentry-security' ); ?></span>
+<span><?php esc_html_e( 'Activity stores rule matches locally for up to 24 hours. IP settings apply to new events. Masked and hashed entries cannot be used for IP rules. To remove earlier records, clear all activity. Dashboard statistics are still a preview.', 'webfydev-botsentry-security' ); ?></span>
 </div>
 
 <form id="wbss-settings-privacy-form" class="wbss-hardening-form">

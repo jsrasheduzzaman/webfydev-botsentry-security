@@ -723,3 +723,38 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 .botsentry-app .wbss-finding-reason input[type="text"] { flex:1 1 120px; min-width:120px; min-height:26px; border:1px solid #dfe5ed; border-radius:5px; padding:0 8px; font-size:9px; color:#5e6c80; }
 .botsentry-app #wbss-scan-findings-body .wbss-scan-empty-row td { text-align:center; color:#8d99aa; padding:14px 9px; }
 .botsentry-app #wbss-scan-findings-body code { white-space:normal; overflow-wrap:anywhere; }
+
+#wbss-activity .wbss-activity-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+#wbss-activity [hidden] { display: none; }
+#wbss-activity label:not([hidden]) { display: grid; gap: 5px; font-weight: 600; }
+#wbss-activity :focus-visible { outline: 2px solid #215bbb; outline-offset: 2px; }
+#wbss-history td { white-space: normal; overflow-wrap: anywhere; }
+#wbss-history dialog {
+	box-sizing: border-box;
+	width: min(420px, 96vw);
+	height: 100%;
+	max-height: 100%;
+	margin: 0 0 0 auto;
+	padding: 28px;
+	border: 0;
+	color: #293a54;
+	font-size: 14px;
+	line-height: 1.5;
+	text-align: start;
+}
+#wbss-history dialog::backdrop { background: rgba(17, 31, 54, 0.45); }
+#wbss-history dt { margin-top: 14px; font-weight: 600; }
+#wbss-history dd { margin: 2px 0; }
+#wbss-history summary { cursor: pointer; }
+@media (max-width: 960px) {
+	#wbss-history table, #wbss-history tbody, #wbss-history tr { display: block; min-width: 0; width: 100%; }
+	#wbss-history thead { position: absolute; clip-path: inset(50%); }
+	#wbss-history tr { margin-bottom: 18px; }
+	#wbss-history td { display: flex; gap: 12px; align-items: center; text-align: start; }
+	#wbss-history td[data-label]::before { content: attr(data-label); flex: 0 0 32%; font-weight: 600; }
+}

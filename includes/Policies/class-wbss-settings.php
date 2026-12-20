@@ -54,9 +54,7 @@ class Wbss_Settings {
 	public static function get_event_retention_options() {
 		return array(
 			1   => __( '1 hour — minimal footprint', 'webfydev-botsentry-security' ),
-			24  => __( '24 hours — Free edition target', 'webfydev-botsentry-security' ),
-			168 => __( '7 days — troubleshooting', 'webfydev-botsentry-security' ),
-			720 => __( '30 days — incident review', 'webfydev-botsentry-security' ),
+			24  => __( '24 hours — Free edition limit', 'webfydev-botsentry-security' ),
 		);
 	}
 
@@ -64,7 +62,6 @@ class Wbss_Settings {
 		return array(
 			7  => __( '7 days', 'webfydev-botsentry-security' ),
 			30 => __( '30 days', 'webfydev-botsentry-security' ),
-			90 => __( '90 days', 'webfydev-botsentry-security' ),
 		);
 	}
 

@@ -3,15 +3,15 @@ Contributors: botsentry
 Tags: security, bot protection, firewall, crawler, malware scanner
 Requires at least: 6.2
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-An interactive user-interface demo for a beginner-friendly WordPress anti-bot and security plugin, plus live Free modules — AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules and Crawler policy & robots.txt (BotSentry > Crawler Management) with provider/rule Allow / Monitor / Block policies, active 403 enforcement for blocked crawlers, and robots.txt directives generated from the live policy catalogues; Traffic Control, WordPress Hardening, the Manual Malware Scanner and the General & Privacy settings are also live. Other planned modules are marked (Soon) and require development and testing.
+An interactive user-interface demo for a beginner-friendly WordPress anti-bot and security plugin, plus live Free modules — AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules and Crawler policy & robots.txt (BotSentry > Crawler Management) with provider/rule Allow / Monitor / Block policies, active 403 enforcement for blocked crawlers, and robots.txt directives generated from the live policy catalogues; Traffic Control, WordPress Hardening, the Manual Malware Scanner, Activity and the General & Privacy settings are also live. Other planned modules are marked (Soon) and require development and testing.
 
-== IMPORTANT: DEMO ONLY ==
+== IMPORTANT: LIVE MODULES AND DEMO SCREENS ==
 
-This package is an interactive UI prototype. It uses sample data and client-side demo interactions only.
+Overview uses sample data. Activity records live policy decisions locally. The following limitations apply only to preview features.
 
 It does NOT (AI Crawler Rules excepted, see below):
 * Inspect visitor requests from the demo dashboard screens.
@@ -21,7 +21,7 @@ It does NOT (AI Crawler Rules excepted, see below):
 * Verify crawler identities.
 * Scan files for malware automatically (the Manual Malware Scanner is live but strictly manual and report-only — see below).
 * Quarantine, repair, or delete files.
-* Store settings, logs, or activity data from the demo dashboard screens (each live module stores its own options; the General & Privacy settings screen persists to the options table).
+* Store logs from sample dashboard charts. Live Activity uses a separate local table.
 * Generate TOTP secrets, QR codes, or recovery codes.
 * Change the site's login URL or enforce two-factor authentication.
 * Read or revoke real WordPress login sessions.
@@ -103,11 +103,11 @@ The demo previews the planned Free edition experience:
 * Dedicated WordPress Hardening screen with XML-RPC, security-header and file-editor sub-navigation.
 * Traffic Control screen with Rate Limiting and IP Management sub-navigation.
 * Manual Malware Scanner screen.
-* Activity log with illustrative events.
+* Activity displays real rule matches, not the illustrative Overview feed.
 * Settings with vertical sub-navigation for General, Privacy & Logs, Crawler & robots.txt, Advanced and Tools (General and Privacy & Logs are live and persisted).
 * Upgrade to Pro centre with Pro benefits, Free vs Pro comparison and a Purchase Pro (Soon) preview.
 
-All values are sample/demo values. Buttons and controls demonstrate the intended interaction and do not save or enforce settings, except the live General and Privacy & Logs sections, which are saved, validated and persisted (enforcement arrives in a later roadmap step).
+Overview charts and feeds use sample values. Activity uses local security events. Logging is enabled by default and stores the matched rule, time, decision, method, filtered path and User-Agent, and a masked IP. Settings > Privacy & Logs can disable collection, change IP storage to full or hashed, or reduce the 24-hour window to one hour. IP addresses can identify visitors. Administrators can export filtered events or clear all activity. Expired records are hidden immediately and deleted in batches by WP-Cron. Uninstall removes the activity table.
 
 == Installation ==
 
@@ -118,9 +118,12 @@ All values are sample/demo values. Buttons and controls demonstrate the intended
 
 == Development roadmap ==
 
-The dashboard previews are the first milestone. AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, the Crawler policy & robots.txt integration, Traffic Control, WordPress Hardening, the Manual Malware Scanner and the General & Privacy settings persistence are live; other features marked (Soon) are planned but not implemented yet. Real functionality will be implemented incrementally, including login security (TOTP 2FA and custom login URL) and request-protection modules. Each module must have automated tests, compatibility checks, safe defaults, and a recovery path before being enabled for production use.
+The dashboard previews are the first milestone. AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, the Crawler policy & robots.txt integration, Traffic Control, WordPress Hardening, the Manual Malware Scanner, Activity and the General & Privacy settings persistence are live; other features marked (Soon) are planned but not implemented yet. Real functionality will be implemented incrementally, including login security (TOTP 2FA and custom login URL) and request-protection modules. Each module must have automated tests, compatibility checks, safe defaults, and a recovery path before being enabled for production use.
 
 == Changelog ==
+
+= 1.4.0 =
+* Added Activity with privacy-aware policy logging, event details, filters, IP rule review, filtered CSV export and scheduled cleanup.
 
 = 1.3.0 =
 * Settings persistence is live: BotSentry > Settings > General and Privacy & Logs now save real options (`wbss_settings_general`, `wbss_settings_privacy`) through nonce- and `manage_options`-checked admin-ajax handlers, with sanitized and validated input, live verification badges, save and restore-defaults actions, and cleanup on uninstall. Values are stored and validated but not yet enforced by request-handling code — enforcement arrives with the later security roadmap steps.
