@@ -18,6 +18,16 @@ delete_option( 'wbss_rate_counter_schema' );
 delete_option( 'wbss_xmlrpc_settings' );
 delete_option( 'wbss_security_headers_settings' );
 delete_option( 'wbss_file_editor_settings' );
+delete_option( 'wbss_brute_force' );
+delete_option( 'wbss_login_honeypot' );
+delete_option( 'wbss_login_slug' );
+delete_option( 'wbss_factor_policy' );
+delete_option( 'wbss_factor_active' );
+if ( ! is_multisite() ) {
+	foreach ( array( '_wbss_factor', '_wbss_factor_pending', '_wbss_factor_grace_' . get_current_blog_id() ) as $wbss_key ) {
+		delete_metadata( 'user', 0, $wbss_key, '', true );
+	}
+}
 delete_option( 'wbss_settings_general' );
 delete_option( 'wbss_settings_privacy' );
 delete_option( 'wbss_settings_advanced' );

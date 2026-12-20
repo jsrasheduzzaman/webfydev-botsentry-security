@@ -193,7 +193,7 @@
 .bs-activity-toolbar p { margin:5px 0 0; color:#919dad; font-size:9px; }
 .bs-activity-table { min-width:850px; }
 .bs-info-spaced { margin:14px 0 0; }
-.bs-settings-layout { display:grid; grid-template-columns:170px minmax(0,1fr); gap:15px; align-items:start; }
+.bs-settings-layout { display:grid; grid-template-columns:200px minmax(0,1fr); gap:15px; align-items:start; }
 .bs-settings-nav { background:#fff; border:1px solid var(--bs-line); border-radius:8px; padding:7px; display:flex; flex-direction:column; }
 .bs-settings-tab { text-align:left; border:0; border-radius:5px; padding:10px 9px; }
 .bs-settings-tab.is-active { background:#edf3ff; border:0; color:#245fc9; }
@@ -758,3 +758,11 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 	#wbss-history td { display: flex; gap: 12px; align-items: center; text-align: start; }
 	#wbss-history td[data-label]::before { content: attr(data-label); flex: 0 0 32%; font-weight: 600; }
 }
+
+.wbss-login-box { line-height: 1.6; overflow-wrap: anywhere; }
+.wbss-login-box [hidden] { display: none !important; }
+.wbss-login-box label { display: inline-block; margin: 4px 14px 4px 0; }
+.wbss-login-box input:not([type="checkbox"]) { max-width: 100%; }
+.wbss-login-box pre { padding: 12px; background: #f4f7fc; user-select: all; }
+.wbss-login-box [role="status"] { color: #9a3412; }
+.wbss-login-box + .wbss-login-box { margin-top: 20px; border-top: 1px solid var(--bs-line); }

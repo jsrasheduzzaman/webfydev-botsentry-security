@@ -53,6 +53,17 @@ require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-settings-admin.ph
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Logging/class-wbss-activity-log.php';
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-activity-admin.php';
 
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Policies/class-wbss-two-factor.php';
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Request/class-wbss-login-route.php';
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-login-admin.php';
+
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Request/class-wbss-login-guard.php';
+require_once BOTSENTRY_PLUGIN_DIR . 'includes/Admin/class-wbss-login-controls.php';
+
+Wbss_Login_Guard::wbss_init();
+Wbss_Two_Factor::wbss_init();
+Wbss_Login_Route::wbss_init();
+Wbss_Login_Admin::wbss_init();
 Wbss_Activity_Log::wbss_init();
 register_activation_hook( __FILE__, array( 'Wbss_Activity_Log', 'wbss_install' ) );
 register_deactivation_hook( __FILE__, array( 'Wbss_Activity_Log', 'wbss_stop' ) );
@@ -123,6 +134,7 @@ function botsentry_render_admin_page() {
 				<p><?php esc_html_e( 'BotSentry Demo requires JavaScript. No security protection is active in this demo package.', 'botsentry-security' ); ?></p>
 			</div>
 		</noscript>
+		<?php Wbss_Login_Admin::wbss_templates(); ?>
 		<template id="wbss-activity-template"><?php Wbss_Activity_Admin::wbss_render(); ?></template>
 		<template id="wbss-ai-crawler-template"><?php echo $wbss_ai_crawler_admin->render_fragment(); ?></template>
 		<template id="wbss-search-engine-template"><?php echo $wbss_search_engine_admin->render_fragment(); ?></template>

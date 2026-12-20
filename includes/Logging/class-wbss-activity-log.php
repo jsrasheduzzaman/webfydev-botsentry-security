@@ -11,6 +11,7 @@ final class Wbss_Activity_Log {
 		add_action( 'admin_init', array( __CLASS__, 'wbss_install' ) );
 		add_action( 'wbss_activity_backlog', array( __CLASS__, 'wbss_prune' ) );
 		add_action( self::CRON, array( __CLASS__, 'wbss_prune' ) );
+		add_action( 'wbss_login_signal', array( __CLASS__, 'wbss_login' ) );
 		add_action( 'wbss_activity_match', array( __CLASS__, 'wbss_match' ), 10, 3 );
 		foreach ( array( 'ip_allowed', 'ip_blocked', 'rate_monitored', 'rate_limited' ) as $event ) {
 			add_action( 'wbss_traffic_control_' . $event, static function ( $ip ) use ( $event ) {
@@ -86,8 +87,20 @@ final class Wbss_Activity_Log {
 		self::wbss_record( $category, $source . ':' . $rule['id'], $rule['name'], $actions[ $action ], Wbss_Settings::resolve_client_ip() );
 	}
 
+	public static function wbss_login( $signal ) {
+		if ( 'honeypot' === $signal ) {
+			self::wbss_record( 'honeypot', 'login_trap', 'Login honeypot', 'monitored', Wbss_Settings::resolve_client_ip() );
+		} elseif ( 'cooldown' === $signal ) {
+			self::wbss_record( 'brute_force', 'login_cooldown', 'Brute force protection', 'blocked', Wbss_Settings::resolve_client_ip() );
+		}
+	}
+
 	private static function wbss_record( $category, $rule, $name, $result, $ip ) {
 		global $wpdb;
+		$login = in_array( $category, array( 'brute_force', 'honeypot' ), true );
+		if ( ! $login && ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || isset( $_POST['wbss_probe'] ) ) ) {
+			return;
+		}
 		$options = Wbss_Settings::get_privacy_settings();
 		if ( ! $options['logging_enabled'] || '1' !== get_option( self::SCHEMA ) ) {
 			return;
@@ -97,9 +110,9 @@ final class Wbss_Activity_Log {
 		if ( '' !== $ip && 'full' !== $mode ) {
 			$ip = 'hash' === $mode ? hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) ) : wp_privacy_anonymize_ip( $ip );
 		}
-		$uri   = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		$uri   = ! $login && isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
 		$path  = preg_split( '/[?#]/', substr( $uri, 0, 256 ), 2 )[0];
-		$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) && is_string( $_SERVER['HTTP_USER_AGENT'] ) ? wp_unslash( substr( $_SERVER['HTTP_USER_AGENT'], 0, 512 ) ) : '';
+		$agent = ! $login && isset( $_SERVER['HTTP_USER_AGENT'] ) && is_string( $_SERVER['HTTP_USER_AGENT'] ) ? wp_unslash( substr( $_SERVER['HTTP_USER_AGENT'], 0, 512 ) ) : '';
 		$verb  = $_SERVER['REQUEST_METHOD'] ?? '';
 		if ( ! preg_match( '~^/[a-zA-Z0-9_./-]{0,254}$~D', $path ) || preg_match( '~token|secret|passw|reset|nonce|auth|api.?key|session|credentials|order-pay|order-received|webhook|[a-z0-9_-]{32}|\d+\.\d+\.\d+\.\d+~i', $path ) ) {
 			$path = '/[redacted]';
@@ -121,7 +134,7 @@ final class Wbss_Activity_Log {
 				'outcome'  => $result,
 				'visitor'  => $ip,
 				'privacy'  => $mode,
-				'path'     => $path,
+				'path'     => $login ? '[login]' : $path,
 				'verb'     => in_array( $verb, array( 'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS' ), true ) ? $verb : 'OTHER',
 				'agent'    => sanitize_text_field( $agent ),
 			)

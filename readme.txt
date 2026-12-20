@@ -23,8 +23,8 @@ It does NOT (AI Crawler Rules excepted, see below):
 * Quarantine, repair, or delete files.
 * Store logs from sample dashboard charts. Live Activity uses a separate local table.
 * Generate TOTP secrets, QR codes, or recovery codes.
-* Change the site's login URL or enforce two-factor authentication.
-* Read or revoke real WordPress login sessions.
+* Change login settings from preview controls. Two-Factor Authentication and Custom Login URL use separate, live opt-in controls.
+* Revoke sessions from a preview. Session Management signs out real sessions only after confirmation.
 * Change XML-RPC, pingback, security-header, or file-editor settings.
 
 Do not rely on this demo to protect a production website. Real security modules will be implemented and tested separately before any production release.
@@ -99,7 +99,7 @@ The demo previews the planned Free edition experience:
 * Dedicated Crawler Management screen with AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules and robots.txt sub-navigation.
 * robots.txt policy preview.
 * Dedicated Basic Firewall screen.
-* Dedicated Login Security screen with vertical sub-navigation: planned TOTP 2FA, custom login URL, brute-force protection, honeypot and session management.
+* Dedicated Login Security screen with vertical sub-navigation: TOTP 2FA, Custom Login URL, Brute Force Protection, Login Honeypot and Session Management.
 * Dedicated WordPress Hardening screen with XML-RPC, security-header and file-editor sub-navigation.
 * Traffic Control screen with Rate Limiting and IP Management sub-navigation.
 * Manual Malware Scanner screen.
@@ -108,6 +108,18 @@ The demo previews the planned Free edition experience:
 * Upgrade to Pro centre with Pro benefits, Free vs Pro comparison and a Purchase Pro (Soon) preview.
 
 Overview charts and feeds use sample values. Activity uses local security events. Logging is enabled by default and stores the matched rule, time, decision, method, filtered path and User-Agent, and a masked IP. Settings > Privacy & Logs can disable collection, change IP storage to full or hashed, or reduce the 24-hour window to one hour. IP addresses can identify visitors. Administrators can export filtered events or clear all activity. Expired records are hidden immediately and deleted in batches by WP-Cron. Uninstall removes the activity table.
+
+== Login Security and recovery ==
+
+Login Security is limited to single-site installations. Authentication controls are off by default. Session Management never signs users out automatically. Use HTTPS. Test in a private window while keeping an administrator session open. Do not enable with another login-routing or second-factor plugin without compatibility testing.
+
+* Set up 2FA in your own WordPress profile or BotSentry > Login Security. Enter the private setup key in an authenticator (time-based, SHA-1, six digits, 30 seconds). Verify a code, save the eight one-use recovery codes offline, and wait for a fresh code before testing a login. Setup ends other sessions. Replacing recovery codes invalidates the old set. Encryption requires Sodium. Changing WordPress authentication salts invalidates encrypted keys; keep recovery codes available.
+* Role policies require an enrolled administrator with recovery codes. The grace period begins on first password sign-in or admin visit and existing deadlines are not extended by changing the duration. Inform users before enforcing. Clearing all roles removes the requirement, not existing user enrollments. Custom forms need the WordPress login form hooks. Non-interactive REST and XML-RPC requests are not protected by this factor.
+* Custom Login URL requires matching Home and Site URLs and pretty permalinks. Exclude the route and authentication pages from server, CDN and plugin caches. Bookmark the preview. The check requires a same-origin request to an unused route. Test sign-in, logout, registration and reset emails before leaving your admin session. Old login links may stop working. This is obscurity, not access control.
+* Brute Force Protection defaults to five failed passwords in ten minutes, followed by a 15-minute IP cooldown. The window starts with the first failure. Attempts during cooldown do not extend it. Shared IPs affect everyone behind them. Verify proxy settings before enabling. Counters use a keyed IP digest, not account names or passwords. Wait for expiry, save settings from an active admin session to reset counters, or run `wp option delete wbss_brute_force`.
+* Login Honeypot only monitors submissions. Generic password errors can be enabled independently. The standard WordPress login screen, wp_login_form and compatible WooCommerce forms are targeted. REST, XML-RPC and cron are excluded. Custom forms, SSO and cached forms may not provide the expected fields. Activity records cooldown triggers and monitored honeypot signals when logging is enabled, using your IP privacy setting without form values, login paths or User-Agents.
+* Session Management shows browser labels and approximate sign-in ages. Use your profile to sign out other sessions while keeping the current browser. Administrators with permission to edit a user can sign that user out everywhere from Users > Edit. This does not revoke application passwords.
+* Emergency recovery for server owners: run `wp option delete wbss_login_slug` to restore wp-login.php. To reset a lost factor after verifying the account owner, remove any enforced role requirement with `wp option delete wbss_factor_policy`, then run `wp user meta delete USER_ID _wbss_factor` for that account. Re-enroll and restore the policy. Alternatively, temporarily rename the plugin directory using server access. This disables all BotSentry protections; restore the directory and correct the settings before reactivation. There is no public bypass link.
 
 == Installation ==
 
@@ -118,7 +130,7 @@ Overview charts and feeds use sample values. Activity uses local security events
 
 == Development roadmap ==
 
-The dashboard previews are the first milestone. AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, the Crawler policy & robots.txt integration, Traffic Control, WordPress Hardening, the Manual Malware Scanner, Activity and the General & Privacy settings persistence are live; other features marked (Soon) are planned but not implemented yet. Real functionality will be implemented incrementally, including login security (TOTP 2FA and custom login URL) and request-protection modules. Each module must have automated tests, compatibility checks, safe defaults, and a recovery path before being enabled for production use.
+The dashboard previews are the first milestone. AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, the Crawler policy & robots.txt integration, Traffic Control, WordPress Hardening, the Manual Malware Scanner, Activity and the General & Privacy settings persistence are live; other features marked (Soon) are planned but not implemented yet. Real functionality will be implemented incrementally, including additional request-protection modules. Each module must have automated tests, compatibility checks, safe defaults, and a recovery path before being enabled for production use.
 
 == Changelog ==
 

@@ -1,0 +1,144 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+final class Wbss_Login_Controls {
+	public static function wbss_settings( $task ) {
+		$brute = 'brute-force' === $task;
+		$data  = array();
+		foreach ( $brute ? array( 'enabled' ) : array( 'enabled', 'generic' ) as $key ) {
+			if ( isset( $_POST[ $key ] ) && '1' !== $_POST[ $key ] ) {
+				return false;
+			}
+			$data[ $key ] = isset( $_POST[ $key ] );
+		}
+		if ( $brute ) {
+			foreach ( Wbss_Login_Guard::LIMITS as $key => $choices ) {
+				$value = Wbss_Two_Factor::wbss_input( $key );
+				if ( ! in_array( $value, array_map( 'strval', $choices ), true ) ) {
+					return false;
+				}
+				$data[ $key ] = (int) $value;
+			}
+			$data['revision'] = wp_generate_uuid4();
+		}
+		return $data;
+	}
+
+	public static function wbss_revoke() {
+		$raw = Wbss_Two_Factor::wbss_input( 'target' );
+		$id  = absint( $raw );
+		if ( ! $id || (string) $id !== $raw || ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( 'proof' ), 'wbss_revoke_' . $id ) || ! current_user_can( 'edit_user', $id ) ) {
+			return false;
+		}
+		$self = get_current_user_id() === $id;
+		if ( ! $self && ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_users' ) || ! get_userdata( $id ) ) ) {
+			return false;
+		}
+		$manager = WP_Session_Tokens::get_instance( $id );
+		if ( $self ) {
+			$token = wp_get_session_token();
+			if ( ! $token || ! $manager->verify( $token ) ) {
+				return false;
+			}
+			$manager->destroy_others( $token );
+			return $manager->verify( $token ) && 1 === count( $manager->get_all() );
+		}
+		$manager->destroy_all();
+		return ! $manager->get_all();
+	}
+
+	private static function wbss_browser( $session ) {
+		$agent = $session['ua'] ?? '';
+		foreach ( array( 'Edg/' => 'Edge', 'Firefox/' => 'Firefox', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari' ) as $match => $label ) {
+			if ( is_string( $agent ) && false !== strpos( $agent, $match ) ) {
+				return $label;
+			}
+		}
+		return __( 'Unknown browser', 'webfydev-botsentry-security' );
+	}
+
+	public static function wbss_sessions( $user ) {
+		$id   = (int) $user->ID;
+		$self = get_current_user_id() === $id;
+		if ( ! current_user_can( 'edit_user', $id ) || ( ! $self && ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_users' ) ) ) ) {
+			return;
+		}
+		$manager  = WP_Session_Tokens::get_instance( $id );
+		$sessions = $manager->get_all();
+		$current  = $self ? $manager->get( wp_get_session_token() ) : null;
+		$warning  = $self ? __( 'Sign out all other browsers and devices? This session will stay active.', 'webfydev-botsentry-security' ) : sprintf( __( 'Sign %s out on every device, including their current session?', 'webfydev-botsentry-security' ), $user->user_login );
+		?>
+		<section class="wbss-login-box" id="wbss-sessions">
+			<h2><?php esc_html_e( 'Session Management', 'webfydev-botsentry-security' ); ?></h2>
+			<p><?php echo esc_html( sprintf( __( 'Active WordPress sessions: %d', 'webfydev-botsentry-security' ), count( $sessions ) ) ); ?></p>
+			<?php if ( $self ) : ?>
+				<ul>
+				<?php foreach ( $sessions as $session ) : ?>
+					<li><strong><?php echo esc_html( self::wbss_browser( $session ) ); ?></strong>
+					<?php if ( $session === $current ) : ?>
+						<?php esc_html_e( ' • This session', 'webfydev-botsentry-security' ); ?>
+						<?php $current = null; ?>
+					<?php endif; ?>
+					<?php if ( ! empty( $session['login'] ) ) : ?>
+						<?php echo esc_html( sprintf( __( ' • Signed in %s ago', 'webfydev-botsentry-security' ), human_time_diff( (int) $session['login'] ) ) ); ?>
+					<?php endif; ?>
+					</li>
+				<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
+			<?php if ( count( $sessions ) > ( $self ? 1 : 0 ) ) : ?>
+				<p><?php echo esc_html( $warning ); ?></p>
+				<button type="button" class="button" data-wbss-revoke="<?php echo esc_attr( $id ); ?>" data-proof="<?php echo esc_attr( wp_create_nonce( 'wbss_revoke_' . $id ) ); ?>" data-confirm="<?php echo esc_attr( $warning ); ?>"><?php echo esc_html( $self ? __( 'Sign out other sessions', 'webfydev-botsentry-security' ) : __( 'Sign out this user everywhere', 'webfydev-botsentry-security' ) ); ?></button>
+			<?php endif; ?>
+			<p role="status"></p>
+		</section>
+		<?php
+	}
+
+	public static function wbss_templates() {
+		$guard  = get_option( Wbss_Login_Guard::BRUTE, array() );
+		$trap   = get_option( Wbss_Login_Guard::TRAP, array() );
+		$labels = array(
+			'attempts' => __( 'Failed attempts per IP', 'webfydev-botsentry-security' ),
+			'window'   => __( 'Attempt window (minutes)', 'webfydev-botsentry-security' ),
+			'cooldown' => __( 'Cooldown (minutes)', 'webfydev-botsentry-security' ),
+		);
+		?>
+		<template id="wbss-login-brute-force">
+			<form class="bs-panel bs-feature-card wbss-login-box" data-wbss-form="brute-force">
+				<h2><?php esc_html_e( 'Brute Force Protection', 'webfydev-botsentry-security' ); ?></h2>
+				<p><?php esc_html_e( 'Temporarily refuse password sign-ins from an IP after repeated failures. Shared networks can affect multiple users. Check trusted proxy settings first.', 'webfydev-botsentry-security' ); ?></p>
+				<label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $guard['enabled'] ) ); ?>> <?php esc_html_e( 'Enable temporary cooldowns', 'webfydev-botsentry-security' ); ?></label>
+				<?php foreach ( Wbss_Login_Guard::LIMITS as $key => $choices ) : ?>
+					<p><label><?php echo esc_html( $labels[ $key ] ); ?> <select name="<?php echo esc_attr( $key ); ?>">
+					<?php foreach ( $choices as $value ) : ?>
+						<option <?php selected( $value, $guard[ $key ] ?? $choices[0] ); ?>><?php echo esc_html( $value ); ?></option>
+					<?php endforeach; ?>
+					</select></label></p>
+				<?php endforeach; ?>
+				<p><?php esc_html_e( 'Saving clears current cooldowns. For emergency recovery wait for expiry or run:', 'webfydev-botsentry-security' ); ?> <code>wp option delete wbss_brute_force</code></p>
+				<button class="button button-primary"><?php esc_html_e( 'Save and reset cooldowns', 'webfydev-botsentry-security' ); ?></button><p role="status"></p>
+			</form>
+		</template>
+		<template id="wbss-login-honeypot">
+			<form class="bs-panel bs-feature-card wbss-login-box" data-wbss-form="honeypot">
+				<h2><?php esc_html_e( 'Login Honeypot', 'webfydev-botsentry-security' ); ?></h2>
+				<p><?php esc_html_e( 'Monitor only. A filled hidden field can indicate automation but never blocks a login. Review signals in Activity when logging is enabled.', 'webfydev-botsentry-security' ); ?></p>
+				<p><label><input type="checkbox" name="enabled" value="1" <?php checked( ! empty( $trap['enabled'] ) ); ?>> <?php esc_html_e( 'Monitor the hidden login field', 'webfydev-botsentry-security' ); ?></label></p>
+				<p><label><input type="checkbox" name="generic" value="1" <?php checked( ! empty( $trap['generic'] ) ); ?>> <?php esc_html_e( 'Use the same error for an unknown account and an incorrect password', 'webfydev-botsentry-security' ); ?></label></p>
+				<button class="button button-primary"><?php esc_html_e( 'Save login settings', 'webfydev-botsentry-security' ); ?></button><p role="status"></p>
+			</form>
+		</template>
+		<template id="wbss-login-sessions">
+			<div class="bs-panel bs-feature-card">
+				<?php self::wbss_sessions( wp_get_current_user() ); ?>
+				<?php if ( current_user_can( 'edit_users' ) ) : ?>
+					<p><a href="<?php echo esc_url( admin_url( 'users.php' ) ); ?>"><?php esc_html_e( 'Manage another user', 'webfydev-botsentry-security' ); ?></a> — <?php esc_html_e( 'Edit their profile and open Session Management.', 'webfydev-botsentry-security' ); ?></p>
+				<?php endif; ?>
+			</div>
+		</template>
+		<?php
+	}
+}

@@ -59,6 +59,11 @@
 		provider.defaultAction = provider.action;
 	});
 
+	if (['#wbss-2fa', '#wbss-custom-url', '#wbss-brute-force', '#wbss-honeypot', '#wbss-sessions'].includes(window.location.hash)) {
+		state.view = 'login';
+		state.loginTab = window.location.hash.slice(6);
+	}
+
 	function escapeHtml(value) {
 		return String(value).replace(/[&<>"']/g, function (character) {
 			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[character];
@@ -122,7 +127,7 @@
 				'</div>' +
 				'<div class="bs-topbar-right"><span class="bs-demo-pill">' + icon('dashicons-visibility') + ' DEMO MODE</span><span class="bs-admin-label">Free Edition Preview</span></div>' +
 			'</div>' +
-			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>Demo dashboard — most modules are previews.</strong><span>AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, robots.txt, Traffic Control, WordPress Hardening and the General & Privacy settings are live and save real options. Activity shows recorded rule matches. Overview metrics and feeds use sample data; “Soon” labels mark features that are planned but not yet available.</span></div></div>' +
+			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>Demo dashboard — most modules are previews.</strong><span>AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, robots.txt, Traffic Control, WordPress Hardening and the General & Privacy settings are live and save real options. Login Security controls are live. Activity shows recorded rule matches. Overview metrics and feeds use sample data; “Soon” labels mark features that are planned but not yet available.</span></div></div>' +
 			'<div class="bs-layout">' +
 				'<aside class="bs-sidebar" aria-label="BotSentry navigation">' +
 					'<div class="bs-nav-group"><div class="bs-nav-label">WORKSPACE</div>' +
@@ -358,7 +363,7 @@
 				'<section class="bs-panel"><div class="bs-section-title"><div><h2>Protection checklist</h2><p>Feature availability in this demo</p></div><span class="bs-mini-tag">FREE</span></div>' +
 					checkItem('AI Crawler Rules', 'Full Free interface preview', 'done') +
 					checkItem('Search Engine Rules', 'Full Free interface preview', 'done') +
-					checkItem('Firewall & Login Security', 'Basic protection and 2FA preview', 'demo') +
+					checkItem('Firewall & Login Security', 'Login controls live; firewall preview', 'demo') +
 					checkItem('Traffic Control & IPs', 'Rate-limit and IP management live', 'done') +
 					checkItem('Malware Scanner', 'Manual non-destructive scan is live', 'done') +
 					'<button type="button" class="bs-outline-button bs-full-button" data-view="activity">View activity log</button>' +
@@ -374,7 +379,7 @@
 
 	function moduleLayout(tabs, current, dataName, ariaLabel, content) {
 		var tabMarkup = tabs.map(function (tab) {
-			var isLiveTab = dataName === 'crawler-tab' || dataName === 'traffic-tab' || dataName === 'hardening-tab';
+			var isLiveTab = dataName === 'crawler-tab' || dataName === 'traffic-tab' || dataName === 'hardening-tab' || dataName === 'login-tab';
 			return '<button type="button" class="bs-settings-tab ' + (current === tab[0] ? 'is-active' : '') + '" data-' + dataName + '="' + tab[0] + '">' + tab[1] + (isLiveTab ? '' : ' ' + soonTag()) + '</button>';
 		}).join('');
 		return '<div class="bs-settings-layout bs-module-layout"><nav class="bs-settings-nav" aria-label="' + escapeHtml(ariaLabel) + '">' + tabMarkup + '</nav><div class="bs-settings-content">' + content + '</div></div>';
@@ -500,59 +505,11 @@
 
 	function loginSecurityView() {
 		var tabs = [['2fa', 'Two-Factor Authentication'], ['custom-url', 'Custom Login URL'], ['brute-force', 'Brute Force Protection'], ['honeypot', 'Login Honeypot'], ['sessions', 'Session Management']];
-		var content = state.loginTab === '2fa' ? twoFactorView() : state.loginTab === 'custom-url' ? customLoginUrlView() : state.loginTab === 'brute-force' ? bruteForceView() : state.loginTab === 'honeypot' ? loginHoneypotView() : sessionsView();
+		var content = document.getElementById('wbss-login-' + state.loginTab).innerHTML;
 		return pageHeader('ACCOUNT SECURITY', 'Login Security', 'Protect WordPress accounts with stronger sign-in controls and safe recovery options.') +
-			'<div class="bs-info-note bs-info-note-inset"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>All login-security features are planned for Free. This demo does not create 2FA secrets, change login URLs, or manage real sessions.</span></div>' +
 			moduleLayout(tabs, state.loginTab, 'login-tab', 'Login security sections', content);
 	}
 
-	function twoFactorView() {
-		return '<div class="bs-feature-grid"><section class="bs-panel bs-feature-card">' +
-			'<div class="bs-feature-card-heading"><span class="bs-feature-icon">' + icon('dashicons-shield-alt') + '</span><div><h2>Two-Factor Authentication (2FA) ' + soonTag() + '</h2><p>Add a second sign-in step using a standard authenticator app.</p></div></div>' +
-			'<div class="bs-setting-row"><div><strong>Authenticator app status</strong><small>TOTP setup preview</small></div>' + statusBadge('Not configured') + '</div>' +
-			'<div class="bs-setting-row"><div><strong>Enable authenticator-app 2FA</strong><small>Users scan a locally generated QR code or enter a setup key.</small></div>' + demoSwitch('2fa', false) + '</div>' +
-			'<div class="bs-setting-row"><div><strong>Require 2FA for Administrators</strong><small>Role-based enforcement after enrollment and recovery setup.</small></div>' + demoSwitch('2fa-admin', true) + '</div>' +
-			'<div class="bs-setting-row"><div><strong>Enrollment grace period</strong><small>Give administrators time to complete setup.</small></div><strong>7 days (sample)</strong></div>' +
-			'<div class="bs-login-actions"><button type="button" class="button button-primary bs-wp-button" data-demo-action="2fa-setup">Preview 2FA setup</button><button type="button" class="bs-outline-button" data-demo-action="recovery-codes">Recovery codes preview</button></div>' +
-			'<div class="bs-mini-note">Planned safeguards: RFC 6238 TOTP, encrypted secrets, hashed one-time recovery codes, and a documented administrator recovery process.</div></section></div>';
-	}
-
-	function customLoginUrlView() {
-		return '<div class="bs-feature-grid"><section class="bs-panel bs-feature-card">' +
-			'<div class="bs-feature-card-heading"><span class="bs-feature-icon">' + icon('dashicons-admin-links') + '</span><div><h2>Custom Login URL ' + soonTag() + '</h2><p>Replace the public default login path with a site-specific slug.</p></div></div>' +
-			'<div class="bs-setting-row"><div><strong>Enable custom login URL</strong><small>Optional extra obscurity; not a replacement for 2FA.</small></div>' + demoSwitch('custom-login-url', false) + '</div>' +
-			'<label class="bs-login-url-label">Custom login slug<input type="text" id="bs-custom-login-slug" value="member-access" autocomplete="off"></label>' +
-			'<div class="bs-url-preview"><small>Preview URL (sample domain)</small><code>https://example.com/member-access/</code></div>' +
-			'<div class="bs-login-actions"><button type="button" class="button button-primary bs-wp-button" data-demo-action="login-url">Preview URL validation</button></div>' +
-			'<div class="bs-mini-note">The live feature must preserve password reset, logout, registration and supported integrations, avoid cache conflicts, and provide documented WP-CLI/FTP recovery instructions before hiding wp-login.php.</div></section></div>';
-	}
-
-	function bruteForceView() {
-		return '<div class="bs-feature-grid"><section class="bs-panel bs-feature-card">' +
-			'<div class="bs-feature-card-heading"><span class="bs-feature-icon">' + icon('dashicons-lock') + '</span><div><h2>Brute Force Protection ' + soonTag() + '</h2><p>Reduce repeated login abuse with temporary restrictions and safe recovery.</p></div></div>' +
-			'<div class="bs-setting-row"><div><strong>Login attempt protection</strong><small>Demo switch only</small></div>' + demoSwitch('login', true) + '</div>' +
-			'<div class="bs-setting-row"><div><strong>Failed attempts window</strong><small>Illustrative threshold</small></div><strong>5 attempts / 15 min</strong></div>' +
-			'<div class="bs-setting-row"><div><strong>Temporary cooldown</strong><small>Illustrative duration</small></div><strong>15 minutes</strong></div>' +
-			'<div class="bs-setting-row"><div><strong>Generic login error messages</strong><small>Avoid revealing whether a username exists.</small></div>' + demoSwitch('generic-login-errors', true) + '</div>' +
-			'<div class="bs-mini-note">The live implementation must avoid permanent lockouts, protect recovery routes and avoid storing passwords or authentication payloads.</div></section></div>';
-	}
-
-	function loginHoneypotView() {
-		return '<div class="bs-feature-grid"><section class="bs-panel bs-feature-card">' +
-			'<div class="bs-feature-card-heading"><span class="bs-feature-icon">' + icon('dashicons-hidden') + '</span><div><h2>Login Honeypot ' + soonTag() + '</h2><p>Use a hidden form field to help identify simple automated login submissions.</p></div></div>' +
-			'<div class="bs-setting-row"><div><strong>Enable login honeypot</strong><small>Must not interfere with password managers or assistive technology.</small></div>' + demoSwitch('login-honeypot', false) + '</div>' +
-			'<div class="bs-setting-row"><div><strong>Detection mode</strong><small>Start with monitoring before blocking.</small></div>' + statusBadge('Monitor first') + '</div>' +
-			'<div class="bs-mini-note">The live version must use accessible form handling and must not rely on honeypot detection as the only login protection.</div></section></div>';
-	}
-
-	function sessionsView() {
-		return '<div class="bs-feature-grid"><section class="bs-panel bs-feature-card">' +
-			'<div class="bs-feature-card-heading"><span class="bs-feature-icon">' + icon('dashicons-admin-users') + '</span><div><h2>Session Management ' + soonTag() + '</h2><p>Review and revoke active WordPress login sessions.</p></div></div>' +
-			'<div class="bs-ip-summary"><div><strong>3</strong><small>Active sessions (sample)</small></div><div><strong>1</strong><small>Other devices (sample)</small></div></div>' +
-			'<div class="bs-setting-row"><div><strong>View active sessions</strong><small>Show device and last-activity details, never session tokens.</small></div>' + statusBadge('Soon') + '</div>' +
-			'<div class="bs-login-actions"><button type="button" class="bs-outline-button" data-demo-action="sessions">View sessions preview</button><button type="button" class="bs-outline-button" data-demo-action="revoke-sessions">Revoke other sessions preview</button></div>' +
-			'<div class="bs-mini-note">The live feature will use WordPress session APIs and must never expose session tokens in the admin UI or logs.</div></section></div>';
-	}
 	function hardeningView() {
 		var tabs = [['xmlrpc', 'XML-RPC & Pingbacks'], ['headers', 'Security Headers'], ['editor', 'File Editor']];
 		var content = state.hardeningTab === 'xmlrpc' ? xmlrpcHardeningView() : state.hardeningTab === 'headers' ? securityHeadersView() : fileEditorView();
@@ -795,11 +752,6 @@
 			'docs': 'Developer documentation will be added with the implementation milestones.',
 			'add-ua': 'Demo only: custom User-Agent rules are not saved or enforced yet.',
 			'reset-crawlers': 'Demo crawler policies were reset to their recommended sample defaults.',
-			'2fa-setup': 'Demo only: no TOTP secret or QR code was generated. Real 2FA setup and recovery safeguards are still (Soon).',
-			'recovery-codes': 'Demo only: no recovery codes were generated or stored.',
-			'login-url': 'Demo only: the custom login slug was not validated, saved or activated. Keep your current wp-login.php address.',
-			'sessions': 'Demo only: no real WordPress sessions were read.',
-			'revoke-sessions': 'Demo only: no user sessions were revoked.',
 			'xmlrpc-check': 'Demo only: XML-RPC settings were not changed.',
 			'hardening-check': 'Demo only: no security headers or WordPress hardening settings were applied.'
 		};

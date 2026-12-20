@@ -1286,3 +1286,15 @@ Privacy & Logs controls collection, 1/24-hour detail retention and masked, hashe
 Administrators can filter, page, inspect and export the same retained data. Full-IP shortcuts prefill IP Management for review, without silently saving a rule. Activation and admin upgrades install the table; deactivation unschedules jobs and uninstall drops the table.
 
 Isolated PHP and Node fixtures covered privacy, filters, permissions, CSV escaping and pagination. Before release, verify activation/upgrade, database queries, crawler and IP enforcement, drawer keyboard navigation, IP review, CSV download, cron cleanup and uninstall on a supported WordPress installation. Run WPCS when available.
+
+## Login Security implementation handoff — December 20, 2026
+
+Two-Factor Authentication and Custom Login URL are opt-in on single sites. The remaining Login Security tabs are covered below. Profile enrollment uses a local manual key, verification before activation, encrypted user metadata, eight single-use recovery codes and a replay check. Role policies use per-user grace deadlines. The custom route requires pretty permalinks, matching home/site addresses, an unused path and a successful authenticated same-origin probe. No global bypass URL or rewrite flush is used. See the readme for server-side recovery procedures.
+
+Isolated checks covered TOTP, recovery codes, permissions, grace expiry, role safety, URL filtering and route verification. Before release test actual sign-in, password reset emails, logout, registration, redirects, cache exclusions, recovery and third-party integrations on staging. Multisite remains disabled. No live settings were changed during development.
+
+### Login Security — remaining Free controls
+
+Brute Force Protection uses bounded, temporary per-IP cooldowns in the existing counter table. Login Honeypot monitors only, with a separate generic error setting. Activity uses redacted login events. Session Management uses WordPress session APIs and target-specific nonces, preserving the current session for self-service and requiring administrator and user-edit permissions for other users. All three controls are single-site only.
+
+Local fixtures covered settings, temporary cooldowns with a mock counter, monitor-only behavior, session isolation and authorization. Verify real MySQL/MariaDB counter behavior, multi-browser sign-out and login form compatibility on staging before release.

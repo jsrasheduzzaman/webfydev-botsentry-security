@@ -27,6 +27,7 @@ final class Wbss_Activity_Admin {
 				'seo-monitoring' => __( 'SEO and monitoring', 'webfydev-botsentry-security' ),
 				'other'          => __( 'Other', 'webfydev-botsentry-security' ),
 				'firewall'       => __( 'Firewall', 'webfydev-botsentry-security' ),
+				'honeypot'       => __( 'Login honeypot', 'webfydev-botsentry-security' ),
 				'brute_force'    => __( 'Brute force', 'webfydev-botsentry-security' ),
 				'rate_limit'     => __( 'Rate limit', 'webfydev-botsentry-security' ),
 			),
@@ -240,7 +241,11 @@ final class Wbss_Activity_Admin {
 			$visitor = 'full' === $mode && 'full' === $row['privacy'] ? $row['visitor'] : wp_privacy_anonymize_ip( $row['visitor'] ) . ' (' . __( 'masked', 'webfydev-botsentry-security' ) . ')';
 		}
 		$reason = __( 'User-Agent matched a crawler policy.', 'webfydev-botsentry-security' );
-		if ( 'rate_limit' === $row['category'] ) {
+		if ( 'honeypot' === $row['category'] ) {
+			$reason = __( 'The hidden login field was filled. No block was applied by the honeypot.', 'webfydev-botsentry-security' );
+		} elseif ( 'brute_force' === $row['category'] ) {
+			$reason = __( 'Repeated failed logins triggered a temporary IP cooldown.', 'webfydev-botsentry-security' );
+		} elseif ( 'rate_limit' === $row['category'] ) {
 			$reason = __( 'Too many requests in the configured window.', 'webfydev-botsentry-security' );
 		} elseif ( 'ip_allowed' === $row['rule_id'] ) {
 			$reason = __( 'IP matched the allow list.', 'webfydev-botsentry-security' );
@@ -249,7 +254,7 @@ final class Wbss_Activity_Admin {
 		} elseif ( 0 === strpos( $row['rule_id'], 'custom:' ) ) {
 			$reason = __( 'User-Agent matched a custom rule.', 'webfydev-botsentry-security' );
 		}
-		$status = array( 'blocked' => ' (403)', 'limited' => ' (429)' );
+		$status = array( 'blocked' => 'brute_force' === $row['category'] ? '' : ' (403)', 'limited' => ' (429)' );
 		return array(
 			wp_date( 'Y-m-d H:i:s T P', (int) $row['logged'] ),
 			$visitor,
