@@ -23,7 +23,7 @@ class Wbss_Traffic_Control_Admin {
 			'wbss-traffic-control',
 			BOTSENTRY_PLUGIN_URL . 'assets/js/wbss-traffic-control.js',
 			array( 'botsentry-admin' ),
-			BOTSENTRY_VERSION,
+			BOTSENTRY_VERSION . '.' . filemtime( BOTSENTRY_PLUGIN_DIR . 'assets/js/wbss-traffic-control.js' ),
 			true
 		);
 
@@ -145,6 +145,11 @@ class Wbss_Traffic_Control_Admin {
 	public function render_rate_limiting_fragment() {
 		$settings = Wbss_Rate_Limiting_Settings::get_settings();
 		$presets  = Wbss_Rate_Limiting_Settings::get_presets();
+		$choices  = array(
+			'relaxed'     => __( 'Relaxed', 'webfydev-botsentry-security' ),
+			'recommended' => __( 'Recommended', 'webfydev-botsentry-security' ),
+			'custom'      => __( 'Custom', 'webfydev-botsentry-security' ),
+		);
 
 		ob_start();
 		?>
@@ -155,7 +160,7 @@ class Wbss_Traffic_Control_Admin {
 						<h2><?php esc_html_e( 'Basic Rate Limiting', 'webfydev-botsentry-security' ); ?></h2>
 						<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
 					</div>
-					<p><?php esc_html_e( 'Count requests per IP address in a rolling window and answer excess traffic with HTTP 429.', 'webfydev-botsentry-security' ); ?></p>
+					<p><?php esc_html_e( 'Monitor requests from each IP address or return HTTP 429 when the limit is exceeded.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
 				<span id="wbss-rate-limiting-badge"><?php echo $this->render_rate_limiting_badge( $settings ); ?></span>
 			</div>
@@ -176,40 +181,43 @@ class Wbss_Traffic_Control_Admin {
 						</select>
 					</label>
 					<label>
-						<span><?php esc_html_e( 'Preset', 'webfydev-botsentry-security' ); ?></span>
-						<select name="wbss_rate_limiting_settings[preset]" id="wbss-rate-limiting-preset">
-							<option value="relaxed" <?php selected( 'relaxed' === $settings['preset'] ); ?>><?php echo esc_html( sprintf( __( 'Relaxed — %1$s requests per %2$s seconds', 'webfydev-botsentry-security' ), number_format_i18n( $presets['relaxed']['max_requests'] ), number_format_i18n( $presets['relaxed']['window_seconds'] ) ) ); ?></option>
-							<option value="recommended" <?php selected( 'recommended' === $settings['preset'] ); ?>><?php echo esc_html( sprintf( __( 'Recommended — %1$s requests per %2$s seconds', 'webfydev-botsentry-security' ), number_format_i18n( $presets['recommended']['max_requests'] ), number_format_i18n( $presets['recommended']['window_seconds'] ) ) ); ?></option>
-							<option value="custom" <?php selected( 'custom' === $settings['preset'] ); ?>><?php esc_html_e( 'Custom limits', 'webfydev-botsentry-security' ); ?></option>
-						</select>
-					</label>
-					<label>
 						<span><?php esc_html_e( 'Mode', 'webfydev-botsentry-security' ); ?></span>
 						<select name="wbss_rate_limiting_settings[mode]">
-							<option value="monitor" <?php selected( 'monitor' === $settings['mode'] ); ?>><?php esc_html_e( 'Monitor — count only', 'webfydev-botsentry-security' ); ?></option>
-							<option value="enforce" <?php selected( 'enforce' === $settings['mode'] ); ?>><?php esc_html_e( 'Enforce — answer 429', 'webfydev-botsentry-security' ); ?></option>
+							<option value="monitor" <?php selected( 'monitor' === $settings['mode'] ); ?>><?php esc_html_e( 'Monitor only', 'webfydev-botsentry-security' ); ?></option>
+							<option value="enforce" <?php selected( 'enforce' === $settings['mode'] ); ?>><?php esc_html_e( 'Enforce (HTTP 429)', 'webfydev-botsentry-security' ); ?></option>
 						</select>
 					</label>
-					<details class="wbss-rate-limiting-details" id="wbss-rate-limiting-details" <?php echo 'custom' === $settings['preset'] ? '' : 'hidden'; ?>>
-						<summary><?php esc_html_e( 'Advanced limits', 'webfydev-botsentry-security' ); ?></summary>
-						<div class="wbss-rate-limiting-custom-fields">
-							<label>
-								<span><?php esc_html_e( 'Window (seconds)', 'webfydev-botsentry-security' ); ?></span>
-								<input type="number" name="wbss_rate_limiting_settings[window_seconds]" id="wbss-rate-limiting-window" min="10" max="3600" step="1" value="<?php echo esc_attr( (string) $settings['window_seconds'] ); ?>">
+				</div>
+				<fieldset class="wbss-rate-presets">
+					<legend><?php esc_html_e( 'Request limit per IP', 'webfydev-botsentry-security' ); ?></legend>
+					<div class="wbss-rate-options">
+						<?php foreach ( $choices as $key => $label ) : ?>
+							<label class="wbss-rate-option">
+								<input type="radio" name="wbss_rate_limiting_settings[preset]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $settings['preset'], $key ); ?>>
+								<span><strong><?php echo esc_html( $label ); ?></strong>
+									<small><?php echo 'custom' === $key ? esc_html__( 'Set your own limit and time window', 'webfydev-botsentry-security' ) : esc_html( sprintf( __( '%1$s requests per %2$s seconds', 'webfydev-botsentry-security' ), number_format_i18n( $presets[ $key ]['max_requests'] ), number_format_i18n( $presets[ $key ]['window_seconds'] ) ) ); ?></small>
+								</span>
 							</label>
-							<label>
-								<span><?php esc_html_e( 'Max requests per window', 'webfydev-botsentry-security' ); ?></span>
-								<input type="number" name="wbss_rate_limiting_settings[max_requests]" id="wbss-rate-limiting-max" min="10" max="100000" step="1" value="<?php echo esc_attr( (string) $settings['max_requests'] ); ?>">
-							</label>
-						</div>
-					</details>
-					<div class="wbss-rate-limiting-actions">
-						<button type="submit" class="button button-primary bs-wp-button" id="wbss-rate-limiting-submit">
-							<span class="dashicons dashicons-saved" aria-hidden="true"></span>
-							<?php esc_html_e( 'Save rate limiting', 'webfydev-botsentry-security' ); ?>
-						</button>
-						<span class="wbss-save-status" id="wbss-rate-limiting-save-status" role="status" aria-live="polite"></span>
+						<?php endforeach; ?>
 					</div>
+				</fieldset>
+				<fieldset class="wbss-rate-limiting-custom-fields" id="wbss-rate-limiting-details" <?php echo 'custom' === $settings['preset'] ? '' : 'hidden disabled'; ?>>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Custom limits', 'webfydev-botsentry-security' ); ?></legend>
+					<label>
+						<span><?php esc_html_e( 'Maximum requests', 'webfydev-botsentry-security' ); ?></span>
+						<input type="number" name="wbss_rate_limiting_settings[max_requests]" id="wbss-rate-limiting-max" min="10" max="100000" step="1" required value="<?php echo esc_attr( (string) $settings['max_requests'] ); ?>">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Time window (seconds)', 'webfydev-botsentry-security' ); ?></span>
+						<input type="number" name="wbss_rate_limiting_settings[window_seconds]" id="wbss-rate-limiting-window" min="10" max="3600" step="1" required value="<?php echo esc_attr( (string) $settings['window_seconds'] ); ?>">
+					</label>
+				</fieldset>
+				<div class="wbss-rate-limiting-actions">
+					<button type="submit" class="button button-primary bs-wp-button" id="wbss-rate-limiting-submit">
+						<span class="dashicons dashicons-saved" aria-hidden="true"></span>
+						<?php esc_html_e( 'Save rate limiting', 'webfydev-botsentry-security' ); ?>
+					</button>
+					<span class="wbss-save-status" id="wbss-rate-limiting-save-status" role="status" aria-live="polite"></span>
 				</div>
 			</form>
 		</div>

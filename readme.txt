@@ -11,12 +11,12 @@ An interactive user-interface demo for a beginner-friendly WordPress anti-bot an
 
 == IMPORTANT: LIVE MODULES AND DEMO SCREENS ==
 
-Overview uses sample data. Activity records live policy decisions locally. The following limitations apply only to preview features.
+Overview uses local statistics by default. Demo preview shows illustrative values without changing rules or records. Activity records live policy decisions locally. The following limitations apply only to preview features.
 
 It does NOT (AI Crawler Rules excepted, see below):
 * Inspect visitor requests from the demo dashboard screens.
 * Block bots, IP addresses, login attempts, or malicious requests from the demo dashboard screens.
-* Enforce firewall or rate-limit rules.
+* Enforce rules from dashboard previews. Firewall and Traffic Control have their own live settings.
 * Modify robots.txt from the demo dashboard screens (the live robots.txt integration module below writes directives only when its master switch is enabled).
 * Verify crawler identities.
 * Scan files for malware automatically (the Manual Malware Scanner is live but strictly manual and report-only — see below).
@@ -68,7 +68,7 @@ BotSentry > Crawler Management > Custom User-Agent is a working Free module in t
 
 == Crawler policy & robots.txt (live) ==
 
-BotSentry > Crawler Management > robots.txt (also reachable from Settings > Crawler) is a working Free integration layer:
+BotSentry > Crawler Management > robots.txt is a working Free integration layer:
 
 * Master switch off by default. When enabled, the WordPress `robots_txt` filter appends a clearly delimited `# BEGIN BotSentry … # END BotSentry` block to the site's robots.txt output; WordPress core rules and any other plugin's output are preserved untouched.
 * Directives are generated from the live policy sources: AI Crawler Rules providers set to Block, Search Engine Rules providers set to Block, and enabled Custom User-Agent rules set to Block become `Disallow` lines. Allow directives are only emitted when the "include Allow directives" switch is turned on.
@@ -92,33 +92,37 @@ BotSentry > Malware Scanner is a working Free module:
 
 == Description ==
 
-The demo Overview includes responsive trend charts, crawler breakdowns and an estimated bandwidth-saved report using sample data. Crawler policies use provider cards with accessible switches and bulk-selection controls. No real security enforcement is active in this demo.
+Overview uses daily counters from installation of this feature onward, without reconstructing older traffic. Requests checked includes eligible Traffic Control requests and other logged matches, counted once per request. Blocks include rate limits. Estimated savings assume 350 KB per block, not measured network transfer. Crawler policies use provider cards with accessible switches and bulk-selection controls.
 
 The demo previews the planned Free edition experience:
-* Overview dashboard with trend charts, 7/14/30-day controls, crawler breakdown, top-scraper leaderboard, intercepted-threat feed and estimated bandwidth-saved report (sample data).
+* Overview dashboard with trend charts, 7/14/30-day controls, crawler breakdown, top-scraper leaderboard, intercepted-threat feed and estimated bandwidth-saved report with daily CSV export.
 * Dedicated Crawler Management screen with AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules and robots.txt sub-navigation.
 * robots.txt policy preview.
-* Dedicated Basic Firewall screen.
+* Basic Firewall with four configurable request checks and recent matches.
 * Dedicated Login Security screen with vertical sub-navigation: TOTP 2FA, Custom Login URL, Brute Force Protection, Login Honeypot and Session Management.
 * Dedicated WordPress Hardening screen with XML-RPC, security-header and file-editor sub-navigation.
 * Traffic Control screen with Rate Limiting and IP Management sub-navigation.
 * Manual Malware Scanner screen.
-* Activity displays real rule matches, not the illustrative Overview feed.
-* Settings with vertical sub-navigation for General, Privacy & Logs, Crawler & robots.txt, Advanced and Tools (General and Privacy & Logs are live and persisted).
+* Activity displays individual rule matches. Overview lists the five latest retained blocks.
+* Settings with vertical sub-navigation for General, Privacy & Logs, Advanced and Tools.
 * Upgrade to Pro centre with Pro benefits, Free vs Pro comparison and a Purchase Pro (Soon) preview.
 
-Overview charts and feeds use sample values. Activity uses local security events. Logging is enabled by default and stores the matched rule, time, decision, method, filtered path and User-Agent, and a masked IP. Settings > Privacy & Logs can disable collection, change IP storage to full or hashed, or reduce the 24-hour window to one hour. IP addresses can identify visitors. Administrators can export filtered events or clear all activity. Expired records are hidden immediately and deleted in batches by WP-Cron. Uninstall removes the activity table.
+Overview keeps daily totals and catalogue IDs for 7 or 30 site-calendar days, without visitor details. Disabling logging stops both stores. Clearing all Activity also clears daily totals. Activity uses local security events. Logging is enabled by default and stores the matched rule, time, decision, method, filtered path and User-Agent, and a masked IP. Settings > Privacy & Logs can disable collection, change IP storage to full or hashed, or reduce the 24-hour window to one hour. IP addresses can identify visitors. Administrators can export filtered events or clear all activity. Expired records are hidden immediately and deleted in batches by WP-Cron. Uninstall removes both tables.
+
+== Basic Firewall ==
+
+BotSentry > Firewall is off by default. Enable it with Monitor first and review recent matches before selecting Block (HTTP 403). Each rule can be turned off independently. The firewall checks the method and first 8 KiB of the request URL on public requests routed through WordPress. It does not inspect request bodies, protect static files served directly by the server or provide network-level DDoS protection. Administrators, allowlisted IPs and essential authentication, REST, AJAX and cron flows are excluded. Activity privacy and retention settings apply to recent matches. Server owners can disable the module with `wp option delete wbss_firewall`.
 
 == Login Security and recovery ==
 
 Login Security is limited to single-site installations. Authentication controls are off by default. Session Management never signs users out automatically. Use HTTPS. Test in a private window while keeping an administrator session open. Do not enable with another login-routing or second-factor plugin without compatibility testing.
 
-* Set up 2FA in your own WordPress profile or BotSentry > Login Security. Enter the private setup key in an authenticator (time-based, SHA-1, six digits, 30 seconds). Verify a code, save the eight one-use recovery codes offline, and wait for a fresh code before testing a login. Setup ends other sessions. Replacing recovery codes invalidates the old set. Encryption requires Sodium. Changing WordPress authentication salts invalidates encrypted keys; keep recovery codes available.
+* Set up 2FA in your own WordPress profile or BotSentry > Login Security. Scan the locally generated QR code with your authenticator or enter the private setup key manually (time-based, SHA-1, six digits, 30 seconds). Verify a code, save the eight one-use recovery codes offline, and wait for a fresh code before testing a login. Setup ends other sessions. Replacing recovery codes invalidates the old set. Encryption requires Sodium. Changing WordPress authentication salts invalidates encrypted keys; keep recovery codes available.
 * Role policies require an enrolled administrator with recovery codes. The grace period begins on first password sign-in or admin visit and existing deadlines are not extended by changing the duration. Inform users before enforcing. Clearing all roles removes the requirement, not existing user enrollments. Custom forms need the WordPress login form hooks. Non-interactive REST and XML-RPC requests are not protected by this factor.
-* Custom Login URL requires matching Home and Site URLs and pretty permalinks. Exclude the route and authentication pages from server, CDN and plugin caches. Bookmark the preview. The check requires a same-origin request to an unused route. Test sign-in, logout, registration and reset emails before leaving your admin session. Old login links may stop working. This is obscurity, not access control.
+* Custom Login URL requires matching Home and Site URLs and pretty permalinks. Exclude the route and authentication pages from server, CDN and plugin caches. Enter a slug such as /custom-login and bookmark the preview. With the custom route active, logged-out visitors to wp-admin receive a 404 instead of a redirect to the login address. The check requires a same-origin request to an unused route. Test sign-in, logout, registration and reset emails before leaving your admin session. Old login links may stop working. This is obscurity, not access control.
 * Brute Force Protection defaults to five failed passwords in ten minutes, followed by a 15-minute IP cooldown. The window starts with the first failure. Attempts during cooldown do not extend it. Shared IPs affect everyone behind them. Verify proxy settings before enabling. Counters use a keyed IP digest, not account names or passwords. Wait for expiry, save settings from an active admin session to reset counters, or run `wp option delete wbss_brute_force`.
 * Login Honeypot only monitors submissions. Generic password errors can be enabled independently. The standard WordPress login screen, wp_login_form and compatible WooCommerce forms are targeted. REST, XML-RPC and cron are excluded. Custom forms, SSO and cached forms may not provide the expected fields. Activity records cooldown triggers and monitored honeypot signals when logging is enabled, using your IP privacy setting without form values, login paths or User-Agents.
-* Session Management shows browser labels and approximate sign-in ages. Use your profile to sign out other sessions while keeping the current browser. Administrators with permission to edit a user can sign that user out everywhere from Users > Edit. This does not revoke application passwords.
+* Session Management shows browser labels and approximate sign-in ages. Each session card has a confirmed sign-out action with the standard WordPress session store. Signing out the current browser ends your session immediately. You can also sign out all other sessions. Custom session stores may support bulk sign-out only. Administrators with permission to edit a user can sign that user out everywhere from Users > Edit. This does not revoke application passwords.
 * Emergency recovery for server owners: run `wp option delete wbss_login_slug` to restore wp-login.php. To reset a lost factor after verifying the account owner, remove any enforced role requirement with `wp option delete wbss_factor_policy`, then run `wp user meta delete USER_ID _wbss_factor` for that account. Re-enroll and restore the policy. Alternatively, temporarily rename the plugin directory using server access. This disables all BotSentry protections; restore the directory and correct the settings before reactivation. There is no public bypass link.
 
 == Installation ==
@@ -145,7 +149,7 @@ The dashboard previews are the first milestone. AI Crawler Rules, Search Engine 
 * Manual Malware Scanner is live: BotSentry > Malware Scanner runs a manual, batched (40 files per request, capped at 3,000 files per scan), non-destructive scan of WordPress core (wp-admin, wp-includes), wp-content PHP files (themes, plugins, mu-plugins, uploads) and root-level PHP files. Core integrity is checked against the official WordPress checksum API when reachable (transient-cached 12h; the scan degrades gracefully to signature and location checks when the API is unavailable). Signature heuristics flag potentially suspicious PHP patterns (eval/base64 and gzinflate obfuscation, assert() with request data, str_rot13 obfuscation) and executable PHP-style files inside uploads. Findings are report-only — files are never executed, modified, quarantined or deleted — deduplicated per file+title, and each finding can be Rescanned, Reviewed or Ignored with a mandatory reason. Scan progress persists in options, so an interrupted or expired session resumes safely; all actions are behind nonce- and capability-checked AJAX and cleaned up on uninstall.
 
 = 1.1.0 =
-* Crawler policy & robots.txt is live: a robots.txt integration layer generated from the existing AI-Crawler, Search-Engine and Custom-UA policy catalogues. Master switch off by default; when enabled, the WordPress `robots_txt` filter appends a clearly delimited `# BEGIN BotSentry … # END BotSentry` block containing Disallow/Allow directives for providers explicitly set to Block (and Allow directives only when the "include Allow directives" switch is on). Protected core crawlers (Googlebot, Bingbot, DuckDuckBot, Slurp, Yahoo Slurp) can never be Disallowed; agents already present in WordPress/other-filter robots.txt output are skipped; the block is suppressed when Site Visibility discourages search engines (`blog_public = 0`). Live at BotSentry > Crawler Management > robots.txt and Settings > Crawler, with preview, save and reset actions behind nonce- and capability-checked AJAX handlers.
+* Crawler policy & robots.txt is live: a robots.txt integration layer generated from the existing AI-Crawler, Search-Engine and Custom-UA policy catalogues. Master switch off by default; when enabled, the WordPress `robots_txt` filter appends a clearly delimited `# BEGIN BotSentry … # END BotSentry` block containing Disallow/Allow directives for providers explicitly set to Block (and Allow directives only when the "include Allow directives" switch is on). Protected core crawlers (Googlebot, Bingbot, DuckDuckBot, Slurp, Yahoo Slurp) can never be Disallowed; agents already present in WordPress/other-filter robots.txt output are skipped; the block is suppressed when Site Visibility discourages search engines (`blog_public = 0`). Live at BotSentry > Crawler Management > robots.txt, with preview, save and reset actions behind nonce- and capability-checked AJAX handlers.
 * Expanded the AI and Search Engine catalogues to 27 and 30 entries, respectively, and added purpose-based defaults and bulk controls to Search Engine Rules.
 * Custom User-Agent Rules now include a final Match type column, a modal editor, no-reload AJAX add/edit, and a live safety checklist with overlap previews and protected-crawler checks.
 

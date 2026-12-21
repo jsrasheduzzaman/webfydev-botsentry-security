@@ -1,0 +1,63 @@
+.wbss-login-box {
+	--wbss-muted: #52657c;
+	--wbss-border: #dfe7f1;
+	color: #233951;
+	font-size: 13px;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+	min-width: 0;
+}
+.bs-settings-content .bs-panel.wbss-login-box, #your-profile .wbss-login-box {
+	padding: clamp(16px, 3vw, 26px);
+	background: #fff;
+	border: 1px solid var(--wbss-border);
+	border-radius: 12px;
+	margin: 0 0 16px;
+}
+.wbss-login-box [hidden] { display: none !important; }
+.wbss-login-box [role="status"]:empty { display: none; }
+.wbss-login-box [role="status"]:not(:empty) { color: #8c3311; margin-top: 12px; }
+.wbss-login-box [role="status"].wbss-saved:not(:empty) { color: #146642; font-weight: 600; }
+.wbss-login-box[aria-busy="true"] { cursor: progress; }
+.wbss-login-box[aria-busy="true"] button { pointer-events: none; opacity: .65; }
+.wbss-login-box :focus-visible { outline: 2px solid #2868cd; outline-offset: 3px; }
+.wbss-login-box h2, #your-profile .wbss-login-box h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; color: #1d3553; font-size: 17px; line-height: 1.45; }
+#your-profile .wbss-login-box .bs-inline-title { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+#your-profile .wbss-login-box .bs-inline-title .bs-badge { display: none; }
+.wbss-login-box p, .wbss-login-box .bs-provider-card p { margin: 10px 0 16px; font-size: 13px; color: var(--wbss-muted); line-height: 1.6; }
+.wbss-login-box p:last-child { margin-bottom: 0; }
+.wbss-login-box label { display: inline-block; font-size: 13px; font-weight: 500; color: #263d59; }
+.wbss-login-box input:not([type="checkbox"]), .wbss-login-box select { display: block; box-sizing: border-box; width: 100%; max-width: 360px; margin: 6px 0 0; padding: 4px 12px; font-size: 14px; min-height: 39px; border: 1px solid #b8c7da; border-radius: 7px; }
+.wbss-login-box select { padding-right: 34px; }
+.wbss-login-box .button { border-radius: 7px; min-height: 36px; padding: 2px 14px; white-space: normal; font-weight: 500; }
+.wbss-login-box .button-primary { background: #2363cb; border-color: #2363cb; }
+.wbss-login-box .button.wbss-danger { color: #b42318; border-color: #edb4ad; background: white; }
+.wbss-login-box .wbss-note, .wbss-login-box .bs-url-preview, .wbss-login-box [data-setup], .wbss-login-box [data-recovery] { display: block; background: #f1f6ff; padding: 14px 16px; border-radius: 8px; color: #244d88; }
+.wbss-login-box code, .wbss-login-box pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.wbss-login-box [data-setup] code, .wbss-login-box pre { display: block; user-select: all; background: white; padding: 12px; margin: 10px 0; border-radius: 6px; }
+.wbss-login-box .wbss-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.wbss-login-box .wbss-pill { display: inline-block; background: #e9eff7; color: #435875; border-radius: 30px; padding: 4px 10px; font-size: 12px; font-weight: 600; }
+.wbss-login-box .wbss-pill.is-on { color: #146642; background: #dcf7eb; }
+.wbss-login-box .wbss-roles, .wbss-login-box .wbss-limits { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit,minmax(min(100%,160px),1fr)); margin: 16px 0; }
+.wbss-login-box .wbss-roles label, .wbss-login-box .wbss-toggle, .wbss-login-box .wbss-limits p { display: block; background: #f8fafd; border: 1px solid var(--wbss-border); border-radius: 8px; margin: 0; padding: 13px; }
+.wbss-login-box .wbss-toggle { margin-bottom: 12px; }
+.wbss-login-box .wbss-limits label { display: block; }
+.wbss-login-box [data-wbss-form="restore"] { border-top: 1px solid var(--wbss-border); margin-top: 20px; padding-top: 18px; }
+.wbss-login-box .wbss-session-grid { gap: 12px; margin: 18px 0; padding: 0; list-style: none; }
+#your-profile .wbss-session-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,210px),1fr)); }
+.wbss-session-grid .bs-provider-card { min-width: 0; padding: 16px; margin: 0; border: 1px solid #dfe7f1; border-radius: 9px; background: #f8fafd; }
+.wbss-session-grid .bs-provider-card.wbss-current { border-color: #8dd5bc; background: #f4fcf9; }
+.wbss-session-grid .bs-provider-card-head { display: flex; align-items: center; gap: 9px; font-size: 15px; }
+.wbss-session-grid .dashicons { width: 34px; height: 34px; line-height: 34px; border-radius: 9px; color: #2868cd; background: #e4eeff; }
+.wbss-login-box .wbss-step { font-weight: 600; color: #2355a4; }
+.wbss-login-box [data-code] { letter-spacing: .12em; font-family: monospace; }
+@media (max-width: 600px) {
+	.wbss-login-box .button, .wbss-login-box label { width: 100%; box-sizing: border-box; }
+	.wbss-login-box .wbss-session-grid { grid-template-columns: 1fr; }
+}
+#wbss-factor [data-qr] { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; margin-top: 14px; }
+#wbss-factor canvas { width: min(245px,100%); height: auto; image-rendering: pixelated; border-radius: 8px; }
+#wbss-factor [data-qr] p { flex: 1 1 160px; }
+#wbss-factor summary { cursor: pointer; font-weight: 600; }
+#wbss-sessions .bs-provider-card-footer { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+#wbss-sessions .bs-provider-card-footer .button { font-size: 12px; min-height: 30px; padding: 0 9px; }

@@ -85,7 +85,7 @@
 		var params = {};
 		var fields = form.querySelectorAll('input[name], select[name], textarea[name]');
 		Array.prototype.forEach.call(fields, function (field) {
-			if (field.name && field.name !== '_wpnonce') {
+			if (field.name && field.name !== '_wpnonce' && (field.type !== 'radio' || field.checked)) {
 				params[field.name] = field.type === 'checkbox' ? (field.checked ? '1' : '0') : field.value;
 			}
 		});
@@ -130,7 +130,7 @@
 		}
 		savedSettings[scope] = settings;
 		Object.keys(settings).forEach(function (key) {
-			var field = form.querySelector('[name="' + key + '"]');
+			var field = form.elements.namedItem(key);
 			if (field && settings[key] !== null && typeof settings[key] !== 'undefined') {
 				if (field.type === 'checkbox') {
 					field.checked = Boolean(settings[key]);

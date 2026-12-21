@@ -37,7 +37,7 @@ final class Wbss_Activity_Admin {
 	public static function wbss_render() {
 		$labels = array( __( 'Period', 'webfydev-botsentry-security' ), __( 'Result', 'webfydev-botsentry-security' ), __( 'Category', 'webfydev-botsentry-security' ) );
 		?>
-		<div class="bs-page-header"><div><h1><?php esc_html_e( 'Security activity', 'webfydev-botsentry-security' ); ?></h1>
+		<div class="bs-page-header"><div><div class="bs-eyebrow"><?php esc_html_e( 'MONITORING', 'webfydev-botsentry-security' ); ?></div><div class="bs-inline-title"><h1><?php esc_html_e( 'Security Activity', 'webfydev-botsentry-security' ); ?></h1><span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span></div>
 		<p><?php esc_html_e( 'Review individual rule matches. A User-Agent match does not verify crawler identity.', 'webfydev-botsentry-security' ); ?></p></div></div>
 		<section class="bs-panel">
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbss-activity-controls">
@@ -54,12 +54,12 @@ final class Wbss_Activity_Admin {
 				<label hidden><?php esc_html_e( 'Through', 'webfydev-botsentry-security' ); ?><input type="date" name="through"></label>
 				<label><?php esc_html_e( 'Provider or crawler', 'webfydev-botsentry-security' ); ?><input type="search" name="provider" maxlength="100"></label>
 				<label><?php esc_html_e( 'Rule or full IP (if stored)', 'webfydev-botsentry-security' ); ?><input type="search" name="term" maxlength="100"></label>
-				<button class="button button-primary" type="submit"><?php esc_html_e( 'Apply filters', 'webfydev-botsentry-security' ); ?></button>
-				<button class="bs-outline-button" type="submit" id="wbss-export"><?php esc_html_e( 'Export CSV', 'webfydev-botsentry-security' ); ?></button>
-				<button class="bs-danger-button" type="button" id="wbss-clear" data-confirm="<?php esc_attr_e( 'Permanently delete all activity, including events outside these filters?', 'webfydev-botsentry-security' ); ?>"><?php esc_html_e( 'Clear all activity', 'webfydev-botsentry-security' ); ?></button>
+				<button class="button button-primary" type="submit"><span class="dashicons dashicons-filter" aria-hidden="true"></span><?php esc_html_e( 'Apply filters', 'webfydev-botsentry-security' ); ?></button>
+				<button class="bs-outline-button" type="submit" id="wbss-export"><span class="dashicons dashicons-download" aria-hidden="true"></span><?php esc_html_e( 'Export CSV', 'webfydev-botsentry-security' ); ?></button>
+				<button class="bs-danger-button" type="button" id="wbss-clear" data-confirm="<?php esc_attr_e( 'Permanently delete all activity and Overview statistics, including events outside these filters?', 'webfydev-botsentry-security' ); ?>"><span class="dashicons dashicons-trash" aria-hidden="true"></span><?php esc_html_e( 'Clear all activity', 'webfydev-botsentry-security' ); ?></button>
 			</form>
 			<p role="status" data-loaded="<?php esc_attr_e( 'Activity loaded.', 'webfydev-botsentry-security' ); ?>" data-loading="<?php esc_attr_e( 'Loading…', 'webfydev-botsentry-security' ); ?>" data-error="<?php esc_attr_e( 'Cannot load activity. Check your filters or reload the page.', 'webfydev-botsentry-security' ); ?>"></p>
-			<button type="button" class="bs-outline-button" id="wbss-newer" hidden><?php esc_html_e( 'Newer events', 'webfydev-botsentry-security' ); ?></button>
+			<button type="button" class="bs-outline-button" id="wbss-newer" hidden><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span><?php esc_html_e( 'Newer events', 'webfydev-botsentry-security' ); ?></button>
 			<div id="wbss-history" tabindex="-1"></div>
 		</section>
 		<?php
@@ -162,7 +162,10 @@ final class Wbss_Activity_Admin {
 			if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Wbss_Activity_Log::wbss_table() ) ) ) {
 				self::wbss_invalid( 500 );
 			}
-			wp_send_json_success( __( 'Activity cleared.', 'webfydev-botsentry-security' ) );
+			if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Wbss_Overview::wbss_table() ) ) ) {
+				self::wbss_invalid( 500 );
+			}
+			wp_send_json_success( __( 'Activity and Overview statistics cleared.', 'webfydev-botsentry-security' ) );
 		}
 		$settings = Wbss_Settings::get_privacy_settings();
 		list( $sql, $args ) = self::wbss_query( $settings );
@@ -241,7 +244,10 @@ final class Wbss_Activity_Admin {
 			$visitor = 'full' === $mode && 'full' === $row['privacy'] ? $row['visitor'] : wp_privacy_anonymize_ip( $row['visitor'] ) . ' (' . __( 'masked', 'webfydev-botsentry-security' ) . ')';
 		}
 		$reason = __( 'User-Agent matched a crawler policy.', 'webfydev-botsentry-security' );
-		if ( 'honeypot' === $row['category'] ) {
+		if ( 'firewall' === $row['category'] ) {
+			$key    = strtolower( substr( $row['rule_id'], 3 ) );
+			$reason = Wbss_Firewall::wbss_rules()[ $key ][1] ?? __( 'Firewall rule matched.', 'webfydev-botsentry-security' );
+		} elseif ( 'honeypot' === $row['category'] ) {
 			$reason = __( 'The hidden login field was filled. No block was applied by the honeypot.', 'webfydev-botsentry-security' );
 		} elseif ( 'brute_force' === $row['category'] ) {
 			$reason = __( 'Repeated failed logins triggered a temporary IP cooldown.', 'webfydev-botsentry-security' );
@@ -313,7 +319,7 @@ final class Wbss_Activity_Admin {
 		</tbody></table></div>
 		<?php endif; ?>
 		<?php if ( 26 === count( $rows ) ) : ?>
-			<button type="button" class="bs-outline-button" data-before="<?php echo esc_attr( $rows[24]['id'] ); ?>"><?php esc_html_e( 'Older events', 'webfydev-botsentry-security' ); ?></button>
+			<button type="button" class="bs-outline-button" data-before="<?php echo esc_attr( $rows[24]['id'] ); ?>"><span class="dashicons dashicons-arrow-right-alt2" aria-hidden="true"></span><?php esc_html_e( 'Older events', 'webfydev-botsentry-security' ); ?></button>
 		<?php endif; ?>
 		<?php
 	}

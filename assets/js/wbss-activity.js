@@ -92,10 +92,27 @@
 			status.textContent = '';
 		});
 		form.elements.period.addEventListener('change', wbssDates);
-		form.addEventListener('submit', function (event) {
-			if (event.submitter !== form.querySelector('#wbss-export')) {
-				event.preventDefault();
-				wbssLoad();
+		form.addEventListener('submit', async function (event) {
+			event.preventDefault();
+			const button = form.querySelector('#wbss-export');
+			if (event.submitter !== button) return wbssLoad();
+			if (button.disabled || clearing) return;
+			button.disabled = true;
+			const request = revision;
+			try {
+				const response = await fetch(form.getAttribute('action'), { method: 'POST', credentials: 'same-origin', redirect: 'error', body: new FormData(form) });
+				if (!response.ok || !/^text\/csv(?:;|$)/i.test(response.headers.get('Content-Type') || '')) throw new Error();
+				const file = await response.blob();
+				if (request !== revision || !root.isConnected) return;
+				const link = document.createElement('a');
+				link.href = URL.createObjectURL(file);
+				link.download = 'botsentry-activity.csv';
+				link.click();
+				window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+			} catch (error) {
+				if (request === revision) status.textContent = status.dataset.error;
+			} finally {
+				button.disabled = false;
 			}
 		});
 		clear.addEventListener('click', function () {

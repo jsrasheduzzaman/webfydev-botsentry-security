@@ -65,26 +65,6 @@
 		});
 	}
 
-	function syncPresetInputs(preset) {
-		var cfg = getConfig();
-		var presets = cfg.presets || {};
-		var details = document.getElementById('wbss-rate-limiting-details');
-		var windowInput = document.getElementById('wbss-rate-limiting-window');
-		var maxInput = document.getElementById('wbss-rate-limiting-max');
-
-		if (details) {
-			details.hidden = preset !== 'custom';
-		}
-		if (preset !== 'custom' && presets[preset]) {
-			if (windowInput) {
-				windowInput.value = presets[preset].window_seconds;
-			}
-			if (maxInput) {
-				maxInput.value = presets[preset].max_requests;
-			}
-		}
-	}
-
 	function handleRateLimitingSubmit(event) {
 		var form = event.target;
 		if (!form || form.id !== 'wbss-rate-limiting-form') {
@@ -93,7 +73,8 @@
 		event.preventDefault();
 
 		var submitBtn = document.getElementById('wbss-rate-limiting-submit');
-		var presetSelect = document.getElementById('wbss-rate-limiting-preset');
+		var preset = form.elements.namedItem('wbss_rate_limiting_settings[preset]').value;
+		var limits = (getConfig().presets || {})[preset];
 
 		setStatus('wbss-rate-limiting-save-status', getString('saving', 'Saving…'));
 		if (submitBtn) {
@@ -102,10 +83,10 @@
 
 		post('wbss_save_rate_limiting', {
 			'wbss_rate_limiting_settings[enabled]': form.querySelector('[name="wbss_rate_limiting_settings[enabled]"]').value,
-			'wbss_rate_limiting_settings[preset]': presetSelect ? presetSelect.value : 'recommended',
+			'wbss_rate_limiting_settings[preset]': preset,
 			'wbss_rate_limiting_settings[mode]': form.querySelector('[name="wbss_rate_limiting_settings[mode]"]').value,
-			'wbss_rate_limiting_settings[window_seconds]': (document.getElementById('wbss-rate-limiting-window') || {}).value || '',
-			'wbss_rate_limiting_settings[max_requests]': (document.getElementById('wbss-rate-limiting-max') || {}).value || ''
+			'wbss_rate_limiting_settings[window_seconds]': limits ? limits.window_seconds : form.elements.namedItem('wbss_rate_limiting_settings[window_seconds]').value,
+			'wbss_rate_limiting_settings[max_requests]': limits ? limits.max_requests : form.elements.namedItem('wbss_rate_limiting_settings[max_requests]').value
 		}).then(function (json) {
 			if (json && json.success && json.data) {
 				var badge = document.getElementById('wbss-rate-limiting-badge');
@@ -113,9 +94,6 @@
 					badge.innerHTML = json.data.badge_html;
 				}
 				setStatus('wbss-rate-limiting-save-status', json.data.message || getString('saved', 'Saved.'));
-				if (presetSelect) {
-					syncPresetInputs(presetSelect.value);
-				}
 			} else {
 				setStatus('wbss-rate-limiting-save-status', (json && json.data && json.data.message) ? json.data.message : getString('requestFailed', 'The request failed.'), true);
 			}
@@ -269,9 +247,11 @@
 	});
 
 	document.addEventListener('change', function (event) {
-		var select = event.target;
-		if (select && select.id === 'wbss-rate-limiting-preset') {
-			syncPresetInputs(select.value);
+		var choice = event.target;
+		if (choice.matches('#wbss-rate-limiting-form .wbss-rate-option input:checked')) {
+			var fields = document.getElementById('wbss-rate-limiting-details');
+			fields.hidden = choice.value !== 'custom';
+			fields.disabled = fields.hidden;
 		}
 	});
 

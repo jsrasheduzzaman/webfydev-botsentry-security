@@ -47,7 +47,7 @@
 .bs-eyebrow { color:#7b8ba4; font-size:9px; font-weight:800; letter-spacing:1.5px; margin-bottom:7px; }
 .bs-page-header h1 { font-size:28px; line-height:1.2; letter-spacing:-.65px; margin:0; color:#ffffff; font-weight:750; }
 .bs-page-header p { color:#ffffff; font-size:16px; margin:7px 0 0; }
-.bs-wp-button { display:inline-flex!important; align-items:center; gap:7px; min-height:34px!important; padding:0 13px!important; border-radius:6px!important; background:#245fd0!important; border-color:#245fd0!important; font-size:11px!important; font-weight:650!important; }
+.bs-wp-button { display:inline-flex; align-items:center; gap:7px; }
 .bs-wp-button .dashicons { font-size:15px; width:15px; height:15px; }
 .bs-protection-status { display:flex; align-items:center; gap:14px; padding:16px 18px; border:1px solid #dfe8f5; border-radius:9px; background:#fff; margin-bottom:17px; }
 .bs-status-icon { width:38px; height:38px; display:grid; place-items:center; background:#edf3ff; color:#3269ce; border-radius:9px; }
@@ -197,7 +197,7 @@
 .bs-settings-nav { background:#fff; border:1px solid var(--bs-line); border-radius:8px; padding:7px; display:flex; flex-direction:column; }
 .bs-settings-tab { text-align:left; border:0; border-radius:5px; padding:10px 9px; }
 .bs-settings-tab.is-active { background:#edf3ff; border:0; color:#245fc9; }
-.bs-settings-content .bs-panel { padding:40px; }
+.bs-settings-content .bs-panel { padding:var(--wbss-inset); }
 .bs-settings-content .bs-panel-heading { margin-bottom:6px; }
 .bs-settings-actions { display:flex; gap:8px; padding-top:15px; margin-top:8px; border-top:1px solid #eff2f6; }
 .bs-robots-preview { background:#f7f9fc; border:1px solid #e8edf4; border-radius:7px; margin-top:15px; overflow:hidden; }
@@ -636,26 +636,37 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 	.botsentry-app .wbss-ua-edit-dialog .bs-custom-rule-form { grid-template-columns:1fr; }
 }
 /* Traffic Control live panels (Basic Rate Limiting + IP Allow/Block list). */
-.botsentry-app .wbss-rate-limiting-fields,
-.botsentry-app .wbss-rate-limiting-custom-fields,
 .botsentry-app .wbss-ip-management-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:end; gap:9px; }
-.botsentry-app .wbss-rate-limiting-fields label,
-.botsentry-app .wbss-rate-limiting-custom-fields label,
 .botsentry-app .wbss-ip-management-form label { display:flex; flex-direction:column; gap:5px; color:#8591a2; font-size:9px; }
-.botsentry-app .wbss-rate-limiting-fields input,
-.botsentry-app .wbss-rate-limiting-fields select,
-.botsentry-app .wbss-rate-limiting-custom-fields input,
-.botsentry-app .wbss-rate-limiting-custom-fields select,
 .botsentry-app .wbss-ip-management-form input,
 .botsentry-app .wbss-ip-management-form select { min-height:32px; width:100%; border:1px solid #dfe5ee; border-radius:6px; padding:0 9px; color:#53637a; font-size:10px; box-shadow:none; }
-.botsentry-app .wbss-general-settings-form,
-.botsentry-app .wbss-privacy-settings-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); align-items:end; gap:9px; }
-.botsentry-app .wbss-general-settings-form label,
-.botsentry-app .wbss-privacy-settings-form label { display:flex; flex-direction:column; gap:5px; color:#8591a2; font-size:9px; }
-.botsentry-app .wbss-general-settings-form input,
-.botsentry-app .wbss-general-settings-form select,
-.botsentry-app .wbss-privacy-settings-form input,
-.botsentry-app .wbss-privacy-settings-form select { min-height:32px; width:100%; border:1px solid #dfe5ee; border-radius:6px; padding:0 9px; color:#53637a; font-size:10px; box-shadow:none; }
+
+.botsentry-app .wbss-preferences { container-type: inline-size; }
+.botsentry-app .wbss-preference-switch {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px;
+	padding: 14px;
+	margin-bottom: 12px;
+	border: 1px solid var(--bs-line);
+	border-radius: 10px;
+	background: var(--bs-soft);
+	cursor: pointer;
+}
+.botsentry-app .wbss-preference-switch:hover { border-color: #839cba; }
+.botsentry-app .wbss-preference-switch > .dashicons { width: 34px; height: 34px; line-height: 34px; background: #e4eeff; border-radius: 9px; color: var(--bs-blue); }
+.botsentry-app .wbss-preference-switch strong { font-size: 14px; font-weight: 600; }
+.botsentry-app .wbss-preference-switch small { display: block; color: var(--bs-muted); font-size: 12px; margin-top: 2px; }
+.botsentry-app .wbss-preference-choices { min-width: 0; padding: 0; margin: 20px 0; border: 0; }
+.botsentry-app .wbss-retention-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: end; margin-top: 20px; }
+.botsentry-app .wbss-preference-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-line); }
+.botsentry-app .wbss-preference-actions .wbss-save-status:empty { display: none; }
+@container (max-width: 460px) {
+	.botsentry-app .wbss-preference-actions button { width: 100%; }
+	.botsentry-app .wbss-preference-switch { padding: 12px; gap: 10px; grid-template-columns: minmax(0, 1fr) auto; }
+	.botsentry-app .wbss-preference-switch > .dashicons { display: none; }
+}
 .botsentry-app .wbss-advanced-settings-form { display:block; }
 .botsentry-app .wbss-advanced-drawer { border:1px solid #e3e9f2; border-radius:8px; padding:12px; margin:2px 0 10px; background:#fbfcfe; }
 .botsentry-app .wbss-advanced-drawer[hidden] { display:none; }
@@ -688,11 +699,58 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 .botsentry-app .wbss-headers-hardening-form select,
 .botsentry-app .wbss-file-editor-hardening-form input,
 .botsentry-app .wbss-file-editor-hardening-form select { min-height:32px; width:100%; border:1px solid #dfe5ee; border-radius:6px; padding:0 9px; color:#53637a; font-size:10px; box-shadow:none; }
-.botsentry-app .wbss-rate-limiting-details { grid-column:1 / -1; border:1px solid #e3e9f2; border-radius:6px; padding:8px 10px; background:#fbfcfe; }
-.botsentry-app .wbss-rate-limiting-details summary { cursor:pointer; color:#5e6c80; font-size:10px; font-weight:650; }
-.botsentry-app .wbss-rate-limiting-details[open] summary { margin-bottom:8px; }
-.botsentry-app .wbss-rate-limiting-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
-.botsentry-app .wbss-rate-limiting-actions button { white-space:nowrap; }
+
+.botsentry-app .wbss-rate-limiting-form { container-type: inline-size; margin: 20px 0 0; }
+.botsentry-app .wbss-rate-limiting-form fieldset { margin: 18px 0 0; min-width: 0; padding: 0; border: 0; }
+.botsentry-app .wbss-rate-limiting-fields,
+.botsentry-app .wbss-rate-limiting-custom-fields:not([hidden]) {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	align-items: end;
+}
+.botsentry-app .wbss-rate-limiting-form fieldset.wbss-rate-limiting-custom-fields {
+	padding: 16px;
+	border: 1px solid var(--bs-line);
+	border-radius: 10px;
+	background: var(--bs-soft);
+}
+.botsentry-app .wbss-rate-limiting-form label > span:first-child,
+.botsentry-app .wbss-preference-choices legend,
+.botsentry-app .wbss-retention-fields label > span,
+.botsentry-app .wbss-rate-presets legend { display: block; padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--bs-ink); }
+.botsentry-app .bs-main .wbss-retention-fields select,
+.botsentry-app .bs-main .wbss-rate-limiting-form :is(select, input[type="number"]) { display: block; width: 100%; margin: 0; min-height: 42px; }
+.botsentry-app :is(.wbss-rate-options, .wbss-preference-options) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option) {
+	display: flex;
+	align-items: flex-start;
+	gap: 2px;
+	border: 1px solid #c9d6e6;
+	border-radius: 10px;
+	padding: 14px;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option):hover { border-color: #839cba; background: var(--bs-soft); }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option):has(input:checked) { background: #eff5ff; border-color: var(--bs-blue); box-shadow: inset 0 0 0 1px var(--bs-blue); }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option):has(input:checked) strong { color: var(--bs-blue); }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option):has(input:focus-visible) { box-shadow: var(--wbss-focus); }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option) input { flex: none; position: relative; top: 2px; }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option) strong { font-size: 14px; font-weight: 600; }
+.botsentry-app :is(.wbss-rate-option, .wbss-preference-option) small { display: block; margin-top: 4px; font-size: 12px; color: var(--bs-muted); }
+.botsentry-app .wbss-rate-limiting-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.botsentry-app .wbss-rate-limiting-form .wbss-rate-limiting-actions { gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--bs-line); }
+.botsentry-app .wbss-rate-limiting-form .wbss-rate-limiting-actions .wbss-save-status:empty { display: none; }
+@container (max-width: 579px) {
+	.botsentry-app :is(.wbss-rate-options, .wbss-preference-options) { grid-template-columns: 1fr; gap: 8px; }
+	.botsentry-app :is(.wbss-rate-option, .wbss-preference-option) { padding: 12px; }
+}
+@container (max-width: 419px) {
+	.botsentry-app .wbss-rate-limiting-fields,
+	.botsentry-app .wbss-rate-limiting-custom-fields:not([hidden]) { grid-template-columns: 1fr; gap: 12px; }
+	.botsentry-app .wbss-rate-limiting-form .wbss-rate-limiting-actions button { width: 100%; }
+}
 .botsentry-app .wbss-save-status { min-height:18px; font-size:10px; color:#6f7e91; }
 .botsentry-app .wbss-save-status.wbss-save-status-success { color:#278257; font-weight:600; }
 .botsentry-app .wbss-save-status.wbss-save-status-success::before { content:"\f147"; display:inline-block; margin-right:4px; font:normal 16px/1 dashicons; vertical-align:middle; }
@@ -704,11 +762,7 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 .botsentry-app #wbss-ip-rules-body .wbss-ip-empty-row td { text-align:center; color:#8d99aa; padding:14px 9px; }
 .botsentry-app #wbss-ip-counts { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 @media (max-width:520px) {
-	.botsentry-app .wbss-rate-limiting-fields,
-	.botsentry-app .wbss-rate-limiting-custom-fields,
 	.botsentry-app .wbss-ip-management-form,
-	.botsentry-app .wbss-general-settings-form,
-	.botsentry-app .wbss-privacy-settings-form,
 	.botsentry-app .wbss-xmlrpc-hardening-form,
 	.botsentry-app .wbss-headers-hardening-form,
 	.botsentry-app .wbss-file-editor-hardening-form,
@@ -759,10 +813,193 @@ select.bs-action-select.wbss-card-action:disabled,select.bs-action-select.wbss-s
 	#wbss-history td[data-label]::before { content: attr(data-label); flex: 0 0 32%; font-weight: 600; }
 }
 
-.wbss-login-box { line-height: 1.6; overflow-wrap: anywhere; }
-.wbss-login-box [hidden] { display: none !important; }
-.wbss-login-box label { display: inline-block; margin: 4px 14px 4px 0; }
-.wbss-login-box input:not([type="checkbox"]) { max-width: 100%; }
-.wbss-login-box pre { padding: 12px; background: #f4f7fc; user-select: all; }
-.wbss-login-box [role="status"] { color: #9a3412; }
-.wbss-login-box + .wbss-login-box { margin-top: 20px; border-top: 1px solid var(--bs-line); }
+.botsentry-app .wbss-firewall { padding: clamp(16px, 2.6vw, 26px); }
+.wbss-firewall .bs-crawler-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); margin-top: 16px; padding-bottom: 0; }
+.wbss-firewall .bs-provider-card { padding: 18px; }
+.wbss-firewall .bs-provider-card-head strong, .wbss-firewall .bs-setting-row strong { font-size: 14px; }
+.wbss-firewall .dashicons { color: #2868cd; background: #e4eeff; padding: 7px; border-radius: 9px; box-sizing: content-box; }
+.wbss-firewall .bs-provider-card-footer { flex-wrap: wrap; padding-top: 12px; }
+.wbss-firewall p, .wbss-firewall .bs-setting-row small { color: #52657c; font-size: 13px; line-height: 1.55; }
+.wbss-firewall code { font-size: 11px; color: #435875; }
+.wbss-firewall [role="status"] { margin-inline-start: 10px; }
+
+.botsentry-app {
+	--bs-blue: #245cc4;
+	--bs-ink: #192e4b;
+	--bs-muted: #52657c;
+	--bs-line: #dce5f0;
+	--bs-soft: #f6f9fd;
+	--wbss-inset: 24px;
+	--wbss-focus: 0 0 0 3px rgb(36 92 196 / 16%);
+	--wbss-danger: #b42318;
+}
+.botsentry-app .bs-main:not([data-wbss-view="preview"]) { padding: var(--wbss-inset); color: var(--bs-ink); }
+.botsentry-app .bs-page-header { align-items: center; background: #1d4eb7; }
+.botsentry-app .bs-page-header h1 { padding: 0; font-size: clamp(23px, 2vw, 28px); font-weight: 700; line-height: 1.25; }
+.botsentry-app .bs-page-header p { font-size: 14px; line-height: 1.55; color: #edf4ff; }
+.botsentry-app .bs-eyebrow { font-size: 10px; letter-spacing: 1.2px; }
+.botsentry-app .bs-nav-item { min-height: 40px; font-size: 13px; font-weight: 500; }
+.botsentry-app .bs-nav-item.is-active { color: var(--bs-blue); background: #edf3ff; font-weight: 600; }
+.botsentry-app .bs-module-layout { grid-template-columns: 210px minmax(0, 1fr); gap: 16px; }
+.botsentry-app .bs-settings-nav { padding: 8px; gap: 4px; border-radius: 12px; }
+.botsentry-app .bs-settings-tab {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 11px 12px;
+	min-height: 42px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	white-space: normal;
+	color: var(--bs-muted);
+}
+.botsentry-app .bs-settings-tab .dashicons { flex: none; font-size: 17px; }
+.botsentry-app .bs-settings-tab.is-active { background: #edf3ff; color: var(--bs-blue); font-weight: 600; }
+.botsentry-app .bs-main:not([data-wbss-view="preview"]) .bs-panel { border-radius: 12px; border-color: var(--bs-line); box-shadow: 0 2px 5px rgb(21 45 80 / 3%); }
+.botsentry-app .bs-main:not([data-wbss-view="overview"]):not([data-wbss-view="preview"]) .bs-panel { padding: var(--wbss-inset); }
+.botsentry-app .bs-main:not([data-wbss-view="preview"]) :is(.bs-panel h2, .bs-upgrade-section-heading h2, .wbss-firewall > .bs-setting-row strong) {
+	font-size: 17px;
+	line-height: 1.4;
+	letter-spacing: -.2px;
+	font-weight: 650;
+	color: var(--bs-ink);
+	margin: 0;
+}
+.botsentry-app .bs-main :is(.bs-inline-title, .bs-panel-heading, .bs-section-title, .bs-crawler-intro, .bs-setting-row, .bs-settings-actions, .bs-toolbar, .bs-provider-card-footer) { flex-wrap: wrap; gap: 10px; }
+.botsentry-app .bs-main :is(.bs-crawler-intro, .bs-panel-heading) > div:first-child { flex: 1 1 220px; min-width: 0; }
+.botsentry-app .bs-main .bs-crawler-intro { padding: 0 0 16px; }
+.botsentry-app .bs-main .bs-panel-heading { margin: 0 0 16px; }
+.botsentry-app .bs-main:not([data-wbss-view="preview"]) :is(.bs-crawler-intro p, .bs-panel-heading p, .bs-section-title p, .bs-upgrade-section-heading p, .bs-provider-description, .bs-setting-row small, .bs-feature-card-heading p, .wbss-login-box p, .bs-tool-item small, .bs-info-note, .bs-table-foot, .bs-panel-footer-note, .bs-check-item small, .bs-threat-main small, .bs-threat-meta, .bs-estimate-note, .bs-metric-card small, .bs-tip p) {
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--bs-muted);
+	overflow-wrap: anywhere;
+}
+.botsentry-app .bs-main:not([data-wbss-view="preview"]) :is(.bs-provider-identity-name strong, .bs-provider-card-head strong, .bs-setting-row strong, .bs-tool-item strong, .bs-check-item strong, .bs-threat-main strong, .bs-leaderboard-top strong, .bs-metric-top, .wbss-compat-row strong) {
+	font-size: 14px;
+	line-height: 1.45;
+	font-weight: 600;
+	color: var(--bs-ink);
+	overflow-wrap: anywhere;
+}
+.botsentry-app .bs-main :is(.bs-provider-card, .bs-info-note, .wbss-toggle, .wbss-roles label, .wbss-advanced-drawer) { background-color: var(--bs-soft); border-color: var(--bs-line); border-radius: 10px; }
+.botsentry-app .bs-main .bs-provider-card { padding: 16px; }
+.botsentry-app .bs-main .bs-provider-card.wbss-current { background: #f0fcf7; border-color: #8dd5bc; }
+.botsentry-app .bs-main .bs-crawler-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 238px), 1fr)); gap: 14px; }
+.botsentry-app .wbss-firewall .bs-crawler-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.botsentry-app .bs-main :is(.bs-provider-policy-status small, .bs-crawler-count span, .bs-badge, .bs-mini-tag, .bs-table th, .bs-report-table th) { font-size: 11px; line-height: 1.4; }
+.botsentry-app .bs-main :is(.bs-table td, .bs-report-table td, .bs-bulkbar, .bs-policy-select, .wbss-compat-row small, .bs-tag, .bs-filter-label) { font-size: 12px; line-height: 1.5; }
+.botsentry-app .bs-main label:not(.bs-rule-switch, .bs-select-box, .bs-switch) { min-width: 0; font-size: 13px; font-weight: 500; line-height: 1.5; color: var(--bs-ink); }
+.botsentry-app .bs-main :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"]), select, textarea, .bs-search) {
+	box-sizing: border-box;
+	max-width: 100%;
+	min-width: 0;
+	min-height: 40px;
+	padding: 7px 12px;
+	border: 1px solid #bdccdf;
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgb(20 50 90 / 5%);
+	background-color: white;
+	color: var(--bs-ink);
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.5;
+	transition: border-color .15s, box-shadow .15s;
+}
+.botsentry-app .bs-main select:not([multiple]) {
+	appearance: none;
+	padding-inline-end: 34px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2352657c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+	background-position: right 11px center;
+	background-size: 16px;
+	background-repeat: no-repeat;
+	cursor: pointer;
+}
+[dir="rtl"] .botsentry-app .bs-main select:not([multiple]) { background-position: left 11px center; }
+.botsentry-app .bs-main textarea { width: 100%; min-height: 110px; resize: vertical; }
+.botsentry-app .bs-main .bs-search input[type="search"] { min-height: 28px; margin: 0; }
+.botsentry-app .bs-main :is(input, select, textarea, .bs-search):hover { border-color: #839cba; }
+.botsentry-app .bs-main :is(input, select, textarea):focus, .botsentry-app .bs-main .bs-search:focus-within { border-color: var(--bs-blue); box-shadow: var(--wbss-focus); }
+.botsentry-app .bs-main input:is([type="checkbox"], [type="radio"]):not(.bs-switch input, .bs-rule-switch input, .bs-select-box input) {
+	appearance: none;
+	width: 18px;
+	height: 18px;
+	min-width: 18px;
+	min-height: 18px;
+	margin: 0 6px 0 0;
+	border: 1px solid #91a5c1;
+	border-radius: 5px;
+	background: white;
+	vertical-align: middle;
+	cursor: pointer;
+}
+.botsentry-app .bs-main input:is([type="checkbox"], [type="radio"]):checked:not(.bs-switch input, .bs-rule-switch input, .bs-select-box input) { background-color: var(--bs-blue); border-color: var(--bs-blue); }
+.botsentry-app .bs-main input[type="checkbox"]:checked:not(.bs-switch input, .bs-rule-switch input, .bs-select-box input)::before { content: ""; display: block; width: 5px; height: 9px; border: solid white; border-width: 0 2px 2px 0; margin: 1px 0 0 5px; transform: rotate(45deg); }
+.botsentry-app .bs-main input[type="radio"] { border-radius: 50% !important; }
+.botsentry-app .bs-main input[type="radio"]:checked::before { content: ""; display: block; width: 8px; height: 8px; margin: 4px; background: white; border-radius: 50%; }
+.botsentry-app .bs-main :is(.bs-switch, .bs-rule-switch) input:checked + span { background: var(--bs-blue); border-color: var(--bs-blue); }
+.botsentry-app .bs-nav-text { font-size: 13px; }
+.botsentry-app .bs-main :is(.button, .bs-outline-button, .bs-small-button, .bs-danger-button):not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-height: 40px;
+	height: auto;
+	max-width: 100%;
+	padding: 8px 15px;
+	border: 1px solid #b8cbe6;
+	border-radius: 8px;
+	background: white;
+	box-shadow: 0 1px 2px rgb(19 51 100 / 6%);
+	color: var(--bs-blue);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-align: center;
+	text-decoration: none;
+	white-space: normal;
+	transition: background-color .15s, border-color .15s, box-shadow .15s;
+}
+.botsentry-app .bs-main .bs-small-button:not([hidden]) { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.botsentry-app .bs-main .bs-small-button.wbss-operation-button:not([hidden]) { width: 34px; padding: 5px; }
+.botsentry-app .bs-main :is(.button, .bs-outline-button, .bs-small-button):enabled:hover { background: #edf4ff; border-color: var(--bs-blue); }
+.botsentry-app .bs-main .button.button-primary:not([hidden]) { color: white; background: var(--bs-blue); border-color: var(--bs-blue); }
+.botsentry-app .bs-main .button.button-primary:enabled:hover { background: #19499f; border-color: #19499f; }
+.botsentry-app .bs-main .bs-page-header .button.button-primary:not([hidden]) { background: white; border-color: white; color: #1d4eb7; flex-shrink: 0; }
+.botsentry-app .bs-main :is(.button.wbss-danger, .bs-small-button.bs-danger-outline, [data-wbss-tool="reset-all"]):not([hidden]) { background: white; color: var(--wbss-danger); border-color: #edaea9; }
+.botsentry-app .bs-main :is(.button.wbss-danger, .bs-small-button.bs-danger-outline, [data-wbss-tool="reset-all"]):hover { background: #fff2f1; }
+.botsentry-app .bs-main .bs-danger-button:not([hidden]) { background: var(--wbss-danger); color: white; border-color: var(--wbss-danger); }
+.botsentry-app .bs-main .bs-danger-button:enabled:hover { background: #921d15; }
+.botsentry-app .bs-main :is(button, a.button) .dashicons { pointer-events: none; font-size: 16px; width: 16px; height: 16px; padding: 0; background: none; color: inherit; }
+.botsentry-app :is(button, a, summary):focus-visible { outline: 3px solid #80adff; outline-offset: 2px; }
+.botsentry-app .bs-main :is(input, select, button, textarea):disabled { cursor: not-allowed; opacity: .6; }
+.botsentry-app .bs-main :is(.wbss-save-status, [role="status"], .bs-scan-actions > span, .wbss-agent-token) { font-size: 12px; line-height: 1.5; }
+.botsentry-app .bs-main :is(.bs-info-note, .bs-setting-row, .bs-toolbar, .bs-bulkbar, .bs-scan-actions, .bs-tool-item, .bs-table-foot) { gap: 12px; }
+.botsentry-app .bs-main :is(.bs-setting-row, .bs-tool-item) > div:first-child { flex: 1 1 180px; min-width: 0; }
+.botsentry-app .bs-main :is(.bs-scan-actions, .bs-tool-item, .bs-table-foot, .bs-topbar) { flex-wrap: wrap; }
+.botsentry-app .bs-main .bs-policy-select { flex: 1 1 125px; }
+.botsentry-app .bs-main .bs-provider-policy-status small { color: var(--bs-muted); }
+.botsentry-app .bs-main .bs-rule-switch input:checked + .bs-rule-switch-track { background: var(--bs-blue); }
+.botsentry-app .bs-main .wbss-activity-controls label:not([hidden]) { flex: 1 1 165px; }
+.botsentry-app .bs-main .wbss-activity-controls :is(select, input) { width: 100%; }
+.botsentry-app .bs-main .bs-confirm-dialog { max-height: 85vh; overflow-y: auto; }
+@media (max-width: 1120px) {
+	.botsentry-app { --wbss-inset: 20px; }
+	.botsentry-app .bs-module-layout { grid-template-columns: minmax(0, 1fr); }
+	.botsentry-app .bs-settings-nav { position: static; flex-direction: row; flex-wrap: wrap; }
+	.botsentry-app .bs-settings-tab { flex: 1 1 155px; width: auto; }
+}
+@media (max-width: 782px) {
+	.botsentry-app { --wbss-inset: 16px; }
+	.botsentry-app .bs-page-header { align-items: flex-start; padding: 24px var(--wbss-inset); }
+	.botsentry-app .bs-topbar { gap: 8px; flex-wrap: wrap; padding-block: 12px; }
+	.botsentry-app .bs-main :is(.bs-toolbar, .bs-filter-label, .bs-search, .bs-custom-rule-form, .bs-setting-row, .bs-bulkbar) { min-width: 0; max-width: 100%; flex-wrap: wrap; }
+	.botsentry-app .bs-main .bs-search { flex-wrap: nowrap; flex: 1 1 200px; }
+	.botsentry-app .bs-main .bs-settings-tab { flex-basis: 135px; }
+	.botsentry-app .bs-main .bs-custom-rule-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+	.botsentry-app .bs-main select, .botsentry-app .bs-main input:is([type="checkbox"], [type="radio"]) { appearance: auto; }
+}

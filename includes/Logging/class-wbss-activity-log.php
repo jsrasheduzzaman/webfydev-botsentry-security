@@ -87,6 +87,13 @@ final class Wbss_Activity_Log {
 		self::wbss_record( $category, $source . ':' . $rule['id'], $rule['name'], $actions[ $action ], Wbss_Settings::resolve_client_ip() );
 	}
 
+	public static function wbss_firewall( $rule, $block, $ip ) {
+		$rules = Wbss_Firewall::wbss_rules();
+		if ( isset( $rules[ $rule ] ) ) {
+			self::wbss_record( 'firewall', 'FW_' . strtoupper( $rule ), $rules[ $rule ][0], $block ? 'blocked' : 'monitored', $ip );
+		}
+	}
+
 	public static function wbss_login( $signal ) {
 		if ( 'honeypot' === $signal ) {
 			self::wbss_record( 'honeypot', 'login_trap', 'Login honeypot', 'monitored', Wbss_Settings::resolve_client_ip() );
@@ -105,6 +112,7 @@ final class Wbss_Activity_Log {
 		if ( ! $options['logging_enabled'] || '1' !== get_option( self::SCHEMA ) ) {
 			return;
 		}
+		Wbss_Overview::wbss_track( $result, $category, $rule );
 		$mode = $options['ip_storage'];
 		$ip   = Wbss_Settings::normalize_ip( $ip );
 		if ( '' !== $ip && 'full' !== $mode ) {

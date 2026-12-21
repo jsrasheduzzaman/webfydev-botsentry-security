@@ -111,9 +111,9 @@
 
 	function statusBadge(label) {
 		var css = 'neutral';
-		if (label === 'Allowed' || label === 'Allow' || label === 'Enabled') css = 'green';
+		if (label === 'Allowed' || label === 'Allow' || label === 'Enabled' || label === 'Protecting') css = 'green';
 		if (label === 'Blocked' || label === 'Block' || label === 'Needs attention') css = 'red';
-		if (label === 'Monitored' || label === 'Monitor' || label === 'Demo') css = 'amber';
+		if (label === 'Monitored' || label === 'Monitor' || label === 'Demo' || label === 'Monitoring') css = 'amber';
 		return '<span class="bs-badge bs-badge-' + css + '">' + escapeHtml(label) + '</span>';
 	}
 
@@ -125,9 +125,9 @@
 					'<span><strong>BotSentry</strong><small>SECURITY</small></span>' +
 					'<span class="bs-version">v1.4.0</span>' +
 				'</div>' +
-				'<div class="bs-topbar-right"><span class="bs-demo-pill">' + icon('dashicons-visibility') + ' DEMO MODE</span><span class="bs-admin-label">Free Edition Preview</span></div>' +
+				'<div class="bs-topbar-right">' + (state.view === 'overview' ? '<button type="button" class="bs-demo-pill" data-wbss-preview>' + icon('dashicons-visibility') + (wbssPreview ? ' BACK TO LIVE' : ' DEMO PREVIEW') + '</button>' : '') + '<span class="bs-admin-label">Free Edition Preview</span></div>' +
 			'</div>' +
-			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>Demo dashboard — most modules are previews.</strong><span>AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, robots.txt, Traffic Control, WordPress Hardening and the General & Privacy settings are live and save real options. Login Security controls are live. Activity shows recorded rule matches. Overview metrics and feeds use sample data; “Soon” labels mark features that are planned but not yet available.</span></div></div>' +
+			'<div class="bs-demo-warning" role="note">' + icon('dashicons-info-outline') + '<div><strong>' + (wbssPreview ? 'Demo dashboard — sample data.</strong><span>Previewing the dashboard does not change protection. Other modules still save real settings.' : 'BotSentry Security Free</strong><span>Overview shows local statistics. Saved rules apply to live requests. “Soon” marks features not yet available.') + '</span></div></div>' +
 			'<div class="bs-layout">' +
 				'<aside class="bs-sidebar" aria-label="BotSentry navigation">' +
 					'<div class="bs-nav-group"><div class="bs-nav-label">WORKSPACE</div>' +
@@ -194,7 +194,60 @@
 		{ time: '1 hr ago', name: 'PerplexityBot', path: '/articles/research/', reason: 'AI crawler policy', ip: '198.51.100.45' }
 	];
 
+	var wbssReport;
+	var wbssPreview = false;
+	var wbssLoading = false;
+	var wbssError = false;
+
+	async function wbssLoadOverview() {
+		if (wbssLoading) return;
+		wbssError = false;
+		wbssLoading = true;
+		try {
+			var body = new URLSearchParams({ action: 'wbss_overview', nonce: window.wbssOverview.nonce });
+			var response = await window.fetch(window.ajaxurl, { method: 'POST', body: body });
+			var result = await response.json();
+			if (!response.ok || !result.success || !result.data.protection) throw new Error();
+			wbssReport = result.data;
+		} catch (error) {
+			wbssError = true;
+		} finally {
+			wbssLoading = false;
+			if (state.view === 'overview' && !wbssPreview) render();
+		}
+	}
+
+	function wbssLiveSeries() {
+		var days = wbssReport.days.slice(-Number(state.chartPeriod));
+		var requests = days.map(function (day) { return day.blocked; });
+		var total = sumValues(requests);
+		var sources = new Map();
+		var groups = crawlerBreakdown.map(function (item, index) {
+			var count = sumValues(days.map(function (day) { return day.groups[index]; }));
+			return { label: index === 3 ? 'Other blocked traffic' : item.label, color: item.color, count: count, share: total ? count * 100 / total : 0 };
+		});
+		days.forEach(function (day) {
+			day.sources.forEach(function (item) {
+				var row = sources.get(item.name) || { name: item.name, note: groups[item.group].label, count: 0 };
+				row.count += item.hits;
+				row.share = row.count * 100 / total;
+				sources.set(item.name, row);
+			});
+		});
+		return {
+			days: days.length,
+			checked: sumValues(days.map(function (day) { return day.checked; })),
+			monitored: sumValues(days.map(function (day) { return day.monitored; })),
+			labels: days.map(function (day) { return day.label; }),
+			requests: requests,
+			bandwidth: requests.map(function (count) { return count * bandwidthPerBlockedRequestMb; }),
+			groups: groups,
+			top: Array.from(sources.values()).sort(function (a, b) { return b.count - a.count || a.name.localeCompare(b.name); }).slice(0, 5)
+		};
+	}
+
 	function getDashboardSeries() {
+		if (!wbssPreview) return wbssLiveSeries();
 		var days = state.chartPeriod;
 		var values = dashboardBlockedSamples[days] || dashboardBlockedSamples['7'];
 		var labels = values.map(function (value, index) {
@@ -202,7 +255,7 @@
 			return 'Day ' + (index + 1);
 		});
 		var bandwidth = values.map(function (value) { return value * bandwidthPerBlockedRequestMb; });
-		return { labels: labels, requests: values, bandwidth: bandwidth, days: parseInt(days, 10) };
+		return { groups: crawlerBreakdown, top: topScraperSamples, labels: labels, requests: values, bandwidth: bandwidth, days: parseInt(days, 10) };
 	}
 
 	function sumValues(values) {
@@ -263,18 +316,18 @@
 			grid + '<path class="bs-chart-area" d="' + areaPath + '"></path><path class="bs-chart-line" d="' + linePath + '"></path>' + dots + xLabels + '</svg>';
 	}
 
-	function donutChartSvg(total) {
+	function donutChartSvg(total, groups) {
 		var radius = 69;
 		var circumference = 2 * Math.PI * radius;
 		var offset = 0;
-		var segments = crawlerBreakdown.map(function (item) {
+		var segments = groups.map(function (item) {
 			var length = circumference * item.share / 100;
 			var visibleLength = Math.max(0, length - 3);
 			var segment = '<circle cx="110" cy="110" r="' + radius + '" fill="none" stroke="' + item.color + '" stroke-width="19" stroke-linecap="butt" stroke-dasharray="' + visibleLength.toFixed(2) + ' ' + (circumference - visibleLength).toFixed(2) + '" stroke-dashoffset="' + (-offset).toFixed(2) + '"></circle>';
 			offset += length;
 			return segment;
 		}).join('');
-		return '<svg class="bs-donut-chart" viewBox="0 0 220 220" role="img" aria-label="Crawler activity breakdown for ' + total + ' sample blocked requests"><circle cx="110" cy="110" r="' + radius + '" fill="none" stroke="#edf1f6" stroke-width="19"></circle><g transform="rotate(-90 110 110)">' + segments + '</g><text x="110" y="103" class="bs-donut-total" text-anchor="middle">' + total.toLocaleString('en-US') + '</text><text x="110" y="124" class="bs-donut-caption" text-anchor="middle">blocked</text></svg>';
+		return '<svg class="bs-donut-chart" viewBox="0 0 220 220" role="img" aria-label="Crawler activity breakdown for ' + total + (wbssPreview ? ' sample' : '') + ' blocked requests"><circle cx="110" cy="110" r="' + radius + '" fill="none" stroke="#edf1f6" stroke-width="19"></circle><g transform="rotate(-90 110 110)">' + segments + '</g><text x="110" y="103" class="bs-donut-total" text-anchor="middle">' + total.toLocaleString('en-US') + '</text><text x="110" y="124" class="bs-donut-caption" text-anchor="middle">blocked</text></svg>';
 	}
 
 	function dashboardSummary(series) {
@@ -290,47 +343,85 @@
 			'</div>';
 	}
 
-	function dashboardDonutPanel(totalBlocked) {
+	function dashboardDonutPanel(totalBlocked, groups) {
 		var allocated = 0;
-		var legend = crawlerBreakdown.map(function (item, index) {
-			var count = index === crawlerBreakdown.length - 1 ? totalBlocked - allocated : Math.round(totalBlocked * item.share / 100);
+		var legend = groups.map(function (item, index) {
+			var count = !wbssPreview ? item.count : index === groups.length - 1 ? totalBlocked - allocated : Math.round(totalBlocked * item.share / 100);
 			allocated += count;
-			return '<div class="bs-donut-legend-row"><span class="bs-donut-legend-dot" style="--legend-color:' + item.color + '"></span><span>' + escapeHtml(item.label) + '</span><strong>' + count.toLocaleString('en-US') + '</strong><small>' + item.share + '%</small></div>';
+			return '<div class="bs-donut-legend-row"><span class="bs-donut-legend-dot" style="--legend-color:' + item.color + '"></span><span>' + escapeHtml(item.label) + '</span><strong>' + count.toLocaleString('en-US') + '</strong><small>' + Math.round(item.share) + '%</small></div>';
 		}).join('');
-		return '<section class="bs-panel bs-donut-panel"><div class="bs-section-title"><div><h2>Traffic breakdown</h2><p>Sample blocked traffic by category</p></div><span class="bs-mini-tag">DEMO</span></div><div class="bs-donut-wrap">' + donutChartSvg(totalBlocked) + '</div><div class="bs-donut-legend">' + legend + '</div></section>';
+		return '<section class="bs-panel bs-donut-panel"><div class="bs-section-title"><div><h2>Traffic breakdown</h2><p>' + (wbssPreview ? 'Sample blocked traffic by category' : 'Blocked traffic by category') + '</p></div><span class="bs-mini-tag">' + (wbssPreview ? 'DEMO' : 'BLOCKED') + '</span></div><div class="bs-donut-wrap">' + donutChartSvg(totalBlocked, groups) + '</div><div class="bs-donut-legend">' + legend + '</div></section>';
 	}
 
-	function topScrapersPanel(totalBlocked) {
-		var rows = topScraperSamples.map(function (item) {
-			var count = Math.round(totalBlocked * item.share / 100);
+	function topScrapersPanel(totalBlocked, series) {
+		var rows = series.top.map(function (item) {
+			var count = wbssPreview ? Math.round(totalBlocked * item.share / 100) : item.count;
 			return '<div class="bs-leaderboard-row"><div class="bs-leaderboard-top"><span><strong>' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.note) + '</small></span><b>' + count + '<small> blocks</small></b></div><div class="bs-progress-track"><span style="width:' + item.share + '%"></span></div></div>';
 		}).join('');
-		return '<section class="bs-panel"><div class="bs-section-title"><div><h2>Top scrapers</h2><p>Most frequently blocked sample crawlers</p></div><span class="bs-mini-tag">TOP 5</span></div><div class="bs-leaderboard">' + rows + '</div></section>';
+		return '<section class="bs-panel"><div class="bs-section-title"><div><h2>Top scrapers</h2><p>' + (wbssPreview ? 'Most frequently blocked sample crawlers' : 'Most frequently blocked crawlers') + '</p></div><span class="bs-mini-tag">TOP 5</span></div><div class="bs-leaderboard">' + (rows || '<p>No crawler blocks in this period.</p>') + '</div></section>';
 	}
 
 	function bandwidthReportPanel(series) {
 		var totalBlocked = sumValues(series.requests);
 		var totalBandwidth = sumValues(series.bandwidth);
-		var rows = topScraperSamples.map(function (item) {
-			var requests = Math.round(totalBlocked * item.share / 100);
+		var rows = series.top.map(function (item) {
+			var requests = wbssPreview ? Math.round(totalBlocked * item.share / 100) : item.count;
 			var saved = requests * bandwidthPerBlockedRequestMb;
 			return '<tr><td><strong>' + escapeHtml(item.name) + '</strong></td><td>' + requests.toLocaleString('en-US') + '</td><td><strong>' + formatBandwidth(saved) + '</strong></td></tr>';
 		}).join('');
-		return '<section class="bs-panel bs-bandwidth-report"><div class="bs-section-title"><div><h2>Bandwidth saved report</h2><p>Estimated bandwidth avoided by blocked sample requests</p></div><span class="bs-badge bs-badge-green">ESTIMATED</span></div>' +
-			'<div class="bs-bandwidth-highlight"><div><span>Estimated total saved</span><strong>' + formatBandwidth(totalBandwidth) + '</strong><small>Last ' + series.days + ' days · demo data</small></div><div class="bs-bandwidth-mini-metric"><span>Blocked requests</span><strong>' + totalBlocked.toLocaleString('en-US') + '</strong></div><div class="bs-bandwidth-mini-metric"><span>Assumed response size</span><strong>350 KB</strong></div></div>' +
-			'<div class="bs-report-table-wrap"><table class="bs-report-table"><thead><tr><th>CRAWLER</th><th>BLOCKED</th><th>EST. SAVED</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-			'<div class="bs-estimate-note">' + icon('dashicons-info-outline') + '<span>Estimate only. Demo uses 350 KB of assumed response data per blocked request. A live report must disclose its calculation method and must not present this estimate as measured network egress.</span></div>' +
-			'<div class="bs-report-actions"><button type="button" class="bs-outline-button" data-demo-action="export-bandwidth">Export bandwidth report ' + soonTag() + '</button><span>Report export will be available after analytics implementation.</span></div></section>';
+		return '<section class="bs-panel bs-bandwidth-report"><div class="bs-section-title"><div><h2>Bandwidth saved report</h2><p>' + (wbssPreview ? 'Estimated bandwidth avoided by blocked sample requests' : 'Estimated bandwidth avoided by blocked requests') + '</p></div><span class="bs-badge bs-badge-green">ESTIMATED</span></div>' +
+			'<div class="bs-bandwidth-highlight"><div><span>Estimated total saved</span><strong>' + formatBandwidth(totalBandwidth) + '</strong><small>Last ' + series.days + ' days' + (wbssPreview ? ' · demo data' : '') + '</small></div><div class="bs-bandwidth-mini-metric"><span>Blocked requests</span><strong>' + totalBlocked.toLocaleString('en-US') + '</strong></div><div class="bs-bandwidth-mini-metric"><span>Assumed response size</span><strong>350 KB</strong></div></div>' +
+			'<div class="bs-report-table-wrap"><table class="bs-report-table"><thead><tr><th>CRAWLER</th><th>BLOCKED</th><th>EST. SAVED</th></tr></thead><tbody>' + (rows || '<tr><td colspan="3">No crawler blocks in this period.</td></tr>') + '</tbody></table></div>' +
+			'<div class="bs-estimate-note">' + icon('dashicons-info-outline') + '<span>Estimate only. ' + (wbssPreview ? 'Demo uses 350 KB of assumed response data per blocked request. A live report must disclose its calculation method and must not present this estimate as measured network egress.' : 'Totals include all blocks and rate limits. The table lists the five most blocked crawlers.') + '</span></div>' +
+			(wbssPreview ?
+				'<div class="bs-report-actions"><button type="button" class="bs-outline-button" data-demo-action="export-bandwidth">Export bandwidth report ' + soonTag() + '</button><span>Report export will be available after analytics implementation.</span></div></section>' :
+				'<div class="bs-report-actions"><button type="button" class="bs-outline-button" data-wbss-export>Export bandwidth report</button><span>Daily totals for this period (CSV)</span></div></section>');
 	}
 
 	function interceptedThreatsPanel() {
-		var rows = interceptedThreatSamples.map(function (item) {
+		var rows = (wbssPreview ? interceptedThreatSamples : wbssReport.events).map(function (item) {
 			return '<div class="bs-threat-row"><span class="bs-threat-icon">' + icon('dashicons-shield') + '</span><div class="bs-threat-main"><strong>' + escapeHtml(item.name) + '</strong><small>' + escapeHtml(item.path) + '</small></div><div class="bs-threat-meta"><span>' + escapeHtml(item.time) + '</span><small>' + escapeHtml(item.reason) + '</small></div></div>';
 		}).join('');
-		return '<section class="bs-panel"><div class="bs-section-title"><div><h2>Intercepted threats feed</h2><p>Latest sample blocked crawler activity</p></div><span class="bs-badge bs-badge-amber">DEMO FEED</span></div><div class="bs-threat-feed">' + rows + '</div><div class="bs-panel-footer-note">Sample activity only · no live requests are being blocked.</div></section>';
+		return '<section class="bs-panel"><div class="bs-section-title"><div><h2>Intercepted threats feed</h2><p>' + (wbssPreview ? 'Latest sample blocked crawler activity' : 'Latest blocks and rate limits') + '</p></div><span class="bs-badge bs-badge-amber">' + (wbssPreview ? 'DEMO FEED' : wbssReport.hours + 'H') + '</span></div><div class="bs-threat-feed">' + (rows || '<p>No recent blocks recorded.</p>') + '</div><div class="bs-panel-footer-note">' + (wbssPreview ? 'Sample activity only · no live requests are being blocked.' : 'Latest five retained events · see Activity for details.') + '</div></section>';
+	}
+
+	function wbssStatus(series) {
+		var protection = wbssReport.protection;
+		var note = series ? series.monitored.toLocaleString('en-US') + ' monitored · Daily totals retained for ' + wbssReport.days.length + ' days. Activity details: ' + wbssReport.hours + 'h.' : 'Logging is disabled. Enable logging in Settings → Privacy & Logs to collect statistics.';
+		return '<div class="bs-protection-status"><div class="bs-status-icon">' + icon('dashicons-shield-alt') + '</div><div class="bs-status-copy"><strong>Request protection</strong><span>' + escapeHtml(note) + '</span></div><div class="bs-status-right">' + statusBadge(protection.status) + '<small>Updated ' + escapeHtml(wbssReport.updated) + '</small></div></div>';
+	}
+
+	function wbssChecklist(p) {
+		return checkItem('AI Crawler Rules', p.ai + ' active policies', p.ai) +
+			checkItem('Search Engine Rules', p.search + ' active policies', p.search) +
+			checkItem('Firewall & Login Security', p.firewall + ' firewall rules · Login guards ' + (p.login ? 'on' : 'off'), p.firewall || p.login) +
+			checkItem('Traffic Control & IPs', 'Rate limiting ' + (p.rate ? 'on' : 'off') + ' · ' + p.ips + ' IP blocks', p.rate || p.ips) +
+			checkItem('Malware Scanner', p.scan ? 'Last finished ' + p.scan : 'No completed scan recorded', p.scan, 'Manual');
+	}
+
+	function wbssExport() {
+		var series = wbssLiveSeries();
+		var rows = ['Day,Checked,Monitored,Blocked,Estimated saved KB'];
+		wbssReport.days.slice(-series.days).forEach(function (day) {
+			rows.push([day.label, day.checked, day.monitored, day.blocked, day.blocked * 350].join(','));
+		});
+		var link = document.createElement('a');
+		link.href = URL.createObjectURL(new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+		link.download = 'botsentry-bandwidth-' + series.days + 'd.csv';
+		link.click();
+		window.setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
 	}
 
 	function overviewView() {
+		var header = pageHeader('OVERVIEW', 'Your website at a glance', 'Understand crawler activity, blocked traffic and estimated bandwidth savings.', '<button type="button" class="button button-primary bs-wp-button" data-view="crawlers">' + icon('dashicons-shield') + ' Review crawler rules</button>');
+		if (!wbssPreview && !wbssReport) {
+			if (!wbssError && !wbssLoading) wbssLoadOverview();
+			return header + '<section class="bs-panel" role="status">' + (wbssError ? 'Overview unavailable. <button type="button" class="bs-outline-button" data-view="overview">Retry</button>' : 'Loading Overview…') + '</section>';
+		}
+		if (!wbssPreview && !wbssReport.logging) {
+			return header + wbssStatus(null) + '<section class="bs-panel"><h2>Statistics unavailable</h2>' + wbssChecklist(wbssReport.protection) + '</section>' + upgradePromo();
+		}
+		if (!wbssPreview && Number(state.chartPeriod) > wbssReport.days.length) state.chartPeriod = '7';
 		var series = getDashboardSeries();
 		var totalBlocked = sumValues(series.requests);
 		var totalBandwidth = sumValues(series.bandwidth);
@@ -341,46 +432,54 @@
 			'<button type="button" data-chart-metric="requests" class="' + (state.chartMetric === 'requests' ? 'is-active' : '') + '" aria-pressed="' + (state.chartMetric === 'requests' ? 'true' : 'false') + '">Blocked requests</button>' +
 			'<button type="button" data-chart-metric="bandwidth" class="' + (state.chartMetric === 'bandwidth' ? 'is-active' : '') + '" aria-pressed="' + (state.chartMetric === 'bandwidth' ? 'true' : 'false') + '">Bandwidth saved</button></div>';
 		var periods = ['7', '14', '30'].map(function (period) {
-			return '<button type="button" data-chart-period="' + period + '" class="' + (state.chartPeriod === period ? 'is-active' : '') + '" aria-pressed="' + (state.chartPeriod === period ? 'true' : 'false') + '">' + period + ' days</button>';
+			var disabled = !wbssPreview && Number(period) > wbssReport.days.length ? 'disabled title="Increase aggregate retention in Privacy & Logs" ' : '';
+			return '<button type="button" data-chart-period="' + period + '" ' + disabled + 'class="' + (state.chartPeriod === period ? 'is-active' : '') + '" aria-pressed="' + (state.chartPeriod === period ? 'true' : 'false') + '">' + period + ' days</button>';
 		}).join('');
-		return pageHeader('OVERVIEW', 'Your website at a glance', 'Understand crawler activity, blocked traffic and estimated bandwidth savings.', '<button type="button" class="button button-primary bs-wp-button" data-view="crawlers">' + icon('dashicons-shield') + ' Review crawler rules</button>') +
-			'<div class="bs-protection-status"><div class="bs-status-icon">' + icon('dashicons-shield-alt') + '</div><div class="bs-status-copy"><strong>Demo analytics preview</strong><span>All charts and reports below use illustrative data. No live requests are inspected or blocked.</span></div><div class="bs-status-right">' + statusBadge('Demo') + '<small>Sample dashboard</small></div></div>' +
+		return header +
+			(wbssPreview ? '<div class="bs-protection-status"><div class="bs-status-icon">' + icon('dashicons-shield-alt') + '</div><div class="bs-status-copy"><strong>Demo analytics preview</strong><span>All charts and reports below use illustrative data. No live requests are inspected or blocked.</span></div><div class="bs-status-right">' + statusBadge('Demo') + '<small>Sample dashboard</small></div></div>' : wbssStatus(series)) +
 			'<div class="bs-metrics-grid bs-dashboard-kpis">' +
-				metricCard('Requests checked', '12,480', 'Sample · last 24 hours', 'dashicons-chart-area', 'blue') +
-				metricCard('Requests blocked', totalBlocked.toLocaleString('en-US'), 'Sample · selected period', 'dashicons-shield', 'red') +
+				metricCard('Requests checked', wbssPreview ? '12,480' : series.checked.toLocaleString('en-US'), wbssPreview ? 'Sample · last 24 hours' : 'Last ' + series.days + ' days', 'dashicons-chart-area', 'blue') +
+				metricCard('Requests blocked', totalBlocked.toLocaleString('en-US'), wbssPreview ? 'Sample · selected period' : 'Includes rate limits', 'dashicons-shield', 'red') +
 				metricCard('Estimated bandwidth saved', formatBandwidth(totalBandwidth), 'Estimate · selected period', 'dashicons-download', 'green') +
-				metricCard('Blocked today', '27', 'Sample · today', 'dashicons-calendar-alt', 'amber') +
-				metricCard('Active AI policies', String(aiProviders.length), 'Illustrative catalogue entries', 'dashicons-admin-tools', 'blue') +
-				metricCard('Top scraper', 'GPTBot', 'Most active sample source', 'dashicons-visibility', 'amber') +
+				metricCard('Blocked today', wbssPreview ? '27' : series.requests[series.days - 1].toLocaleString('en-US'), wbssPreview ? 'Sample · today' : 'Site time', 'dashicons-calendar-alt', 'amber') +
+				metricCard('Active AI policies', wbssPreview ? String(aiProviders.length) : wbssReport.protection.ai, wbssPreview ? 'Illustrative catalogue entries' : 'Enabled provider rules', 'dashicons-admin-tools', 'blue') +
+				metricCard('Top scraper', wbssPreview ? 'GPTBot' : (series.top.length ? series.top[0].name : '—'), wbssPreview ? 'Most active sample source' : 'Most blocked crawler', 'dashicons-visibility', 'amber') +
 			'</div>' +
 			'<div class="bs-dashboard-chart-layout">' +
-				'<section class="bs-panel bs-trend-panel"><div class="bs-chart-panel-header"><div><div class="bs-section-title"><div><h2>' + chartTitle + '</h2><p>Daily activity · ' + state.chartPeriod + '-day view · ' + chartUnit + '</p></div><span class="bs-mini-tag">DEMO DATA</span></div></div><div class="bs-chart-controls">' + metricButtons + '<div class="bs-chart-period-switch" role="group" aria-label="Chart period">' + periods + '</div></div></div>' +
+				'<section class="bs-panel bs-trend-panel"><div class="bs-chart-panel-header"><div><div class="bs-section-title"><div><h2>' + chartTitle + '</h2><p>Daily activity · ' + state.chartPeriod + '-day view · ' + chartUnit + '</p></div><span class="bs-mini-tag">' + (wbssPreview ? 'DEMO DATA' : 'LOCAL') + '</span></div></div><div class="bs-chart-controls">' + metricButtons + '<div class="bs-chart-period-switch" role="group" aria-label="Chart period">' + periods + '</div></div></div>' +
 					'<div class="bs-chart-plot">' + lineChartSvg(values, series.labels, state.chartMetric) + '</div>' + dashboardSummary(series) +
-				'</section>' + dashboardDonutPanel(totalBlocked) +
+				'</section>' + dashboardDonutPanel(totalBlocked, series.groups) +
 			'</div>' +
-			'<div class="bs-dashboard-lower-grid">' + bandwidthReportPanel(series) + topScrapersPanel(totalBlocked) + '</div>' +
+			'<div class="bs-dashboard-lower-grid">' + bandwidthReportPanel(series) + topScrapersPanel(totalBlocked, series) + '</div>' +
 			'<div class="bs-dashboard-lower-grid bs-dashboard-feed-grid">' + interceptedThreatsPanel() +
-				'<section class="bs-panel"><div class="bs-section-title"><div><h2>Protection checklist</h2><p>Feature availability in this demo</p></div><span class="bs-mini-tag">FREE</span></div>' +
-					checkItem('AI Crawler Rules', 'Full Free interface preview', 'done') +
+				'<section class="bs-panel"><div class="bs-section-title"><div><h2>Protection checklist</h2><p>' + (wbssPreview ? 'Feature availability in this demo' : 'Current module settings') + '</p></div><span class="bs-mini-tag">FREE</span></div>' +
+					(wbssPreview ? checkItem('AI Crawler Rules', 'Full Free interface preview', 'done') +
 					checkItem('Search Engine Rules', 'Full Free interface preview', 'done') +
-					checkItem('Firewall & Login Security', 'Login controls live; firewall preview', 'demo') +
+					checkItem('Firewall & Login Security', 'Firewall and login controls available', 'done') +
 					checkItem('Traffic Control & IPs', 'Rate-limit and IP management live', 'done') +
-					checkItem('Malware Scanner', 'Manual non-destructive scan is live', 'done') +
+					checkItem('Malware Scanner', 'Manual non-destructive scan is live', 'done') : wbssChecklist(wbssReport.protection)) +
 					'<button type="button" class="bs-outline-button bs-full-button" data-view="activity">View activity log</button>' +
 				'</section>' +
 			'</div>' +
-			'<div class="bs-tip"><span>' + icon('dashicons-lightbulb') + '</span><div><strong>How bandwidth savings are estimated</strong><p>The live report will use a disclosed, configurable estimate per blocked request. It will be labelled as estimated bandwidth avoided, not measured network transfer.</p></div></div>' + upgradePromo();
+			'<div class="bs-tip"><span>' + icon('dashicons-lightbulb') + '</span><div><strong>How bandwidth savings are estimated</strong><p>' + (wbssPreview ? 'The live report will use a disclosed, configurable estimate per blocked request. It will be labelled as estimated bandwidth avoided, not measured network transfer.' : 'Each blocked or rate-limited request counts as 350 KB (0.35 MB) of estimated savings, not measured transfer. Charts include only recorded traffic.') + '</p></div></div>' + upgradePromo();
 	}
 
-	function checkItem(title, description, stateName) {
+	function checkItem(title, description, stateName, badge) {
+		if (!wbssPreview) stateName = stateName ? 'done' : 'off';
 		var mark = stateName === 'done' ? 'dashicons-yes' : 'dashicons-minus';
-		return '<div class="bs-check-item"><span class="bs-check-icon ' + stateName + '">' + icon(mark) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(description) + '</small></div>' + statusBadge('Demo') + '</div>';
+		return '<div class="bs-check-item"><span class="bs-check-icon ' + stateName + '">' + icon(mark) + '</span><div><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(description) + '</small></div>' + statusBadge(wbssPreview ? 'Demo' : badge || (stateName === 'done' ? 'Enabled' : 'Off')) + '</div>';
 	}
 
 	function moduleLayout(tabs, current, dataName, ariaLabel, content) {
+		var icons = {
+			ai: 'superhero-alt', search: 'search', custom: 'admin-generic', robots: 'media-text',
+			'2fa': 'shield-alt', 'custom-url': 'admin-links', 'brute-force': 'lock', honeypot: 'hidden', sessions: 'desktop',
+			xmlrpc: 'rss', headers: 'editor-code', editor: 'edit', rate: 'performance', ips: 'networking',
+			general: 'admin-settings', privacy: 'privacy', advanced: 'admin-generic', tools: 'admin-tools'
+		};
 		var tabMarkup = tabs.map(function (tab) {
-			var isLiveTab = dataName === 'crawler-tab' || dataName === 'traffic-tab' || dataName === 'hardening-tab' || dataName === 'login-tab';
-			return '<button type="button" class="bs-settings-tab ' + (current === tab[0] ? 'is-active' : '') + '" data-' + dataName + '="' + tab[0] + '">' + tab[1] + (isLiveTab ? '' : ' ' + soonTag()) + '</button>';
+			var active = current === tab[0];
+			return '<button type="button" class="bs-settings-tab' + (active ? ' is-active' : '') + '" data-' + dataName + '="' + tab[0] + '"' + (active ? ' aria-current="page"' : '') + '>' + icon('dashicons-' + icons[tab[0]]) + '<span>' + escapeHtml(tab[1]) + '</span></button>';
 		}).join('');
 		return '<div class="bs-settings-layout bs-module-layout"><nav class="bs-settings-nav" aria-label="' + escapeHtml(ariaLabel) + '">' + tabMarkup + '</nav><div class="bs-settings-content">' + content + '</div></div>';
 	}
@@ -406,7 +505,7 @@
 	function crawlerManagementView() {
 		var tabs = [['ai', 'AI Crawler Rules'], ['search', 'Search Engine Rules'], ['custom', 'Custom User-Agent'], ['robots', 'robots.txt']];
 		var content = state.crawlerTab === 'ai' ? aiCrawlerRulesLiveView() : state.crawlerTab === 'search' ? searchEngineRulesLiveView() : state.crawlerTab === 'custom' ? customUserAgentView() : crawlerSettings();
-		return pageHeader('CRAWLER MANAGEMENT', 'Crawler Management', 'Manage AI crawlers, search engines, custom bot rules and robots.txt policies. All standard crawler controls are Free.') + moduleLayout(tabs, state.crawlerTab, 'crawler-tab', 'Crawler management sections', content);
+		return pageHeader('PROTECTION', 'Crawler Management', 'Manage AI crawlers, search engines, custom User-Agent rules and robots.txt.') + moduleLayout(tabs, state.crawlerTab, 'crawler-tab', 'Crawler management sections', content);
 	}
 
 	function customUserAgentView() {
@@ -492,28 +591,50 @@
 	}
 
 	function firewallView() {
-		return '<div class="bs-feature-grid">' +
-			featureCard('Basic Firewall', 'dashicons-shield', 'Inspect supported requests for clearly suspicious patterns.', '<div class="bs-setting-row"><div><strong>Firewall status</strong><small>Demo switch only</small></div><label class="bs-switch"><input type="checkbox" checked data-demo-toggle="firewall"><span></span></label></div><div class="bs-setting-row"><div><strong>Request pattern checks</strong><small>Malformed or suspicious request patterns</small></div>' + statusBadge('Demo') + '</div><div class="bs-setting-row"><div><strong>Uncertain matches</strong><small>Recommended live behaviour</small></div>' + statusBadge('Monitor') + '</div>') +
-			featureCard('Basic request protection', 'dashicons-filter', 'Use conservative application-layer checks for suspicious request patterns.', '<div class="bs-setting-row"><div><strong>Suspicious request methods</strong><small>Monitor unsupported or unexpected methods</small></div>' + statusBadge('Soon') + '</div><div class="bs-setting-row"><div><strong>Malformed request patterns</strong><small>Inspect clearly malformed request structures</small></div>' + statusBadge('Soon') + '</div><div class="bs-setting-row"><div><strong>Uncertain matches</strong><small>Recommended live behaviour</small></div>' + statusBadge('Monitor') + '</div>') +
-			'</div><div class="bs-panel bs-panel-spaced">' + sectionTitle('Recent firewall matches (Soon)', 'Sample events showing how the live interface will explain a rule match.') +
-			'<div class="bs-table-wrap"><table class="bs-table"><thead><tr><th>RULE</th><th>WHAT IT CHECKS</th><th>DEFAULT ACTION</th><th>STATUS</th></tr></thead><tbody>' +
-			'<tr><td><strong>Suspicious request method</strong></td><td>Unexpected or unsupported request methods</td><td>Monitor</td><td>' + statusBadge('Demo') + '</td></tr>' +
-			'<tr><td><strong>Malformed request pattern</strong></td><td>Clearly malformed request structures</td><td>Monitor</td><td>' + statusBadge('Demo') + '</td></tr>' +
-			'<tr><td><strong>Suspicious path pattern</strong></td><td>Requests to known sensitive or malformed paths</td><td>Monitor</td><td>' + statusBadge('Demo') + '</td></tr>' +
-			'</tbody></table></div></div>';
+		return document.getElementById('wbss-firewall-template').innerHTML;
 	}
+
+	app.addEventListener('submit', async function (event) {
+		const form = event.target;
+		if (!form.matches('form.wbss-firewall')) return;
+		event.preventDefault();
+		const button = form.querySelector('button[type="submit"]');
+		if (button.disabled) return;
+		if (form.elements.enabled.checked && form.querySelector('option[value="block"]:checked') && !window.confirm(form.dataset.confirm)) return;
+		const status = form.querySelector('[role="status"]');
+		const body = new FormData(form);
+		button.disabled = true;
+		status.textContent = '';
+		try {
+			const response = await fetch(window.ajaxurl, { method: 'POST', credentials: 'same-origin', body });
+			const json = await response.json();
+			if (!response.ok || !json.success) throw new Error();
+			const saved = document.getElementById('wbss-firewall-template').content.querySelector('form');
+			saved.elements.enabled.defaultChecked = body.has('enabled');
+			saved.querySelectorAll('select').forEach(function (select) {
+				Array.from(select.options).forEach(function (option) {
+					option.defaultSelected = option.value === body.get(select.name);
+				});
+			});
+			status.textContent = json.data;
+		} catch (error) {
+			status.textContent = form.dataset.error;
+		} finally {
+			button.disabled = false;
+		}
+	});
 
 	function loginSecurityView() {
 		var tabs = [['2fa', 'Two-Factor Authentication'], ['custom-url', 'Custom Login URL'], ['brute-force', 'Brute Force Protection'], ['honeypot', 'Login Honeypot'], ['sessions', 'Session Management']];
 		var content = document.getElementById('wbss-login-' + state.loginTab).innerHTML;
-		return pageHeader('ACCOUNT SECURITY', 'Login Security', 'Protect WordPress accounts with stronger sign-in controls and safe recovery options.') +
+		return pageHeader('PROTECTION', 'Login Security', 'Protect WordPress accounts with stronger sign-in controls and safe recovery options.') +
 			moduleLayout(tabs, state.loginTab, 'login-tab', 'Login security sections', content);
 	}
 
 	function hardeningView() {
 		var tabs = [['xmlrpc', 'XML-RPC & Pingbacks'], ['headers', 'Security Headers'], ['editor', 'File Editor']];
 		var content = state.hardeningTab === 'xmlrpc' ? xmlrpcHardeningView() : state.hardeningTab === 'headers' ? securityHeadersView() : fileEditorView();
-		return pageHeader('SITE HARDENING', 'WordPress Hardening', 'Review optional, reversible hardening controls for your WordPress installation.') +
+		return pageHeader('PROTECTION', 'WordPress Hardening', 'Review optional, reversible hardening controls for your WordPress installation.') +
 			'<div class="bs-info-note bs-info-note-inset"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>Hardening controls are compatibility-aware, opt-in and reversible. Each control explains possible plugin, hosting and integration conflicts before you apply changes.</span></div>' +
 			moduleLayout(tabs, state.hardeningTab, 'hardening-tab', 'WordPress hardening sections', content);
 	}
@@ -536,7 +657,7 @@
 	function trafficControlView() {
 		var tabs = [['rate', 'Rate Limiting'], ['ips', 'IP Management']];
 		var content = state.trafficTab === 'rate' ? rateLimitingView() : ipManagementView();
-		return pageHeader('TRAFFIC CONTROL', 'Traffic Control', 'Manage request-rate protection and manual IP allow/block rules.') +
+		return pageHeader('PROTECTION', 'Traffic Control', 'Manage request-rate protection and manual IP allow/block rules.') +
 			moduleLayout(tabs, state.trafficTab, 'traffic-tab', 'Traffic control sections', content);
 	}
 
@@ -622,11 +743,10 @@
 	}
 
 	function settingsView() {
-		var tabs = [['general', 'General'], ['privacy', 'Privacy & Logs'], ['crawler', 'Crawler & robots.txt'], ['advanced', 'Advanced'], ['tools', 'Tools']];
-		var tabMarkup = tabs.map(function (tab) { return '<button type="button" class="bs-settings-tab ' + (state.settingsTab === tab[0] ? 'is-active' : '') + '" data-settings-tab="' + tab[0] + '">' + tab[1] + '</button>'; }).join('');
-		var content = state.settingsTab === 'general' ? generalSettings() : state.settingsTab === 'privacy' ? privacySettings() : state.settingsTab === 'crawler' ? crawlerSettings() : state.settingsTab === 'advanced' ? advancedSettings() : toolsSettings();
-		return pageHeader('SETTINGS', 'Settings', 'Configure how BotSentry behaves and manage backups, checks and defaults.') +
-			'<div class="bs-settings-layout"><nav class="bs-settings-nav" aria-label="Settings sections">' + tabMarkup + '</nav><div class="bs-settings-content">' + content + '</div></div>';
+		var tabs = [['general', 'General'], ['privacy', 'Privacy & Logs'], ['advanced', 'Advanced'], ['tools', 'Tools']];
+		var content = state.settingsTab === 'general' ? generalSettings() : state.settingsTab === 'privacy' ? privacySettings() : state.settingsTab === 'advanced' ? advancedSettings() : toolsSettings();
+		return pageHeader('PREFERENCES', 'Settings', 'Manage logging, privacy, compatibility checks and configuration backups.') +
+			moduleLayout(tabs, state.settingsTab, 'settings-tab', 'Settings sections', content);
 	}
 
 	function settingRow(title, description, control) {
@@ -686,12 +806,19 @@
 		render();
 	}
 
+	var wbssPanels = new Map();
+
 	function render() {
+		var previous = app.querySelector('.bs-settings-content > [id$="-live"]');
+		if (previous && previous.children.length && previous.closest('[data-wbss-view="traffic"], [data-wbss-view="hardening"], [data-wbss-view="crawlers"]') && previous.id !== 'bs-robots-txt-live') {
+			wbssPanels.set(previous.id, previous);
+		}
 		app.innerHTML = shell();
 		var main = app.querySelector('#bs-main-content');
+		main.dataset.wbssView = wbssPreview ? 'preview' : state.view;
 		if (state.view === 'overview') main.innerHTML = overviewView();
 		if (state.view === 'crawlers') main.innerHTML = crawlerManagementView();
-		if (state.view === 'firewall') main.innerHTML = pageHeader('PROTECTION', 'Firewall', 'Review the baseline application-layer firewall included in Free.') + firewallView();
+		if (state.view === 'firewall') main.innerHTML = pageHeader('PROTECTION', 'Firewall', 'Monitor or block suspicious requests that reach WordPress.') + firewallView();
 		if (state.view === 'login') main.innerHTML = loginSecurityView();
 		if (state.view === 'traffic') main.innerHTML = trafficControlView();
 		if (state.view === 'malware') main.innerHTML = pageHeader('PROTECTION', 'Malware Scanner', 'Run a manual, batched, non-destructive scan of core files and wp-content PHP files.') + malwareView();
@@ -702,6 +829,11 @@
 		}
 		if (state.view === 'settings') main.innerHTML = settingsView();
 		if (state.view === 'upgrade') main.innerHTML = upgradeView();
+		var holder = main.querySelector('.bs-settings-content > [id$="-live"]');
+		if (holder && wbssPanels.has(holder.id)) {
+			holder.replaceWith(wbssPanels.get(holder.id));
+			wbssPanels.delete(holder.id);
+		}
 		if (state.view === 'crawlers' && state.crawlerTab === 'ai' && window.wbssMountAiCrawlerRules) {
 			window.wbssMountAiCrawlerRules();
 		}
@@ -711,7 +843,7 @@
 		if (state.view === 'crawlers' && state.crawlerTab === 'custom' && window.wbssMountCustomUserAgentRules) {
 			window.wbssMountCustomUserAgentRules();
 		}
-		if (((state.view === 'crawlers' && state.crawlerTab === 'robots') || (state.view === 'settings' && state.settingsTab === 'crawler')) && window.wbssMountRobotsTxt) {
+		if (state.view === 'crawlers' && state.crawlerTab === 'robots' && window.wbssMountRobotsTxt) {
 			window.wbssMountRobotsTxt();
 		}
 		if (state.view === 'traffic' && window.wbssMountTrafficControl) {
@@ -759,8 +891,22 @@
 	}
 
 	app.addEventListener('click', function (event) {
+		if (event.target.closest('[data-wbss-preview]')) {
+			wbssPreview = !wbssPreview;
+			wbssReport = null;
+			wbssError = false;
+			render();
+			return;
+		}
+		if (event.target.closest('[data-wbss-export]') && !wbssPreview && wbssReport && wbssReport.logging) {
+			wbssExport();
+			return;
+		}
 		var viewButton = event.target.closest('[data-view]');
 		if (viewButton) {
+			wbssPreview = false;
+			wbssReport = null;
+			wbssError = false;
 			state.view = viewButton.getAttribute('data-view');
 			if (viewButton.getAttribute('data-crawler-tab')) state.crawlerTab = viewButton.getAttribute('data-crawler-tab');
 			render();
@@ -782,22 +928,20 @@
 			{ selector: '[data-crawler-tab]', attr: 'data-crawler-tab', state: 'crawlerTab' },
 			{ selector: '[data-login-tab]', attr: 'data-login-tab', state: 'loginTab' },
 			{ selector: '[data-traffic-tab]', attr: 'data-traffic-tab', state: 'trafficTab' },
+			{ selector: '[data-settings-tab]', attr: 'data-settings-tab', state: 'settingsTab' },
 			{ selector: '[data-hardening-tab]', attr: 'data-hardening-tab', state: 'hardeningTab' }
 		];
 		for (var moduleIndex = 0; moduleIndex < moduleTabs.length; moduleIndex++) {
 			var moduleButton = event.target.closest(moduleTabs[moduleIndex].selector);
 			if (moduleButton) {
+				if (moduleButton.hasAttribute('aria-current')) return;
 				state[moduleTabs[moduleIndex].state] = moduleButton.getAttribute(moduleTabs[moduleIndex].attr);
 				if (moduleTabs[moduleIndex].state === 'crawlerTab') { state.crawlerSearch = ''; state.crawlerCategory = 'all'; state.selected = {}; state.pendingBulkAction = ''; state.pendingProviderBlock = ''; }
 				render();
+				var active = app.querySelector('.bs-settings-tab.is-active');
+				if (active) active.focus({ preventScroll: true });
 				return;
 			}
-		}
-		var settingsButton = event.target.closest('[data-settings-tab]');
-		if (settingsButton) {
-			state.settingsTab = settingsButton.getAttribute('data-settings-tab');
-			render();
-			return;
 		}
 		var confirmBulkButton = event.target.closest('[data-confirm-bulk]');
 		if (confirmBulkButton) {

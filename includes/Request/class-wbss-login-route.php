@@ -42,6 +42,7 @@ final class Wbss_Login_Route {
 		$slug = get_option( self::OPTION, '' );
 		if ( is_string( $slug ) && preg_match( '/^[a-z][a-z0-9-]{2,59}$/D', $slug ) ) {
 			self::$slug = $slug;
+			add_action( 'init', array( __CLASS__, 'wbss_hide_admin' ), 0 );
 			add_filter( 'wp_redirect', array( __CLASS__, 'wbss_redirect' ) );
 			add_filter( 'site_url', array( __CLASS__, 'wbss_url' ), 20, 2 );
 			if ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || 'wp-login.php' === basename( $_SERVER['SCRIPT_NAME'] ?? '' ) ) {
@@ -56,6 +57,26 @@ final class Wbss_Login_Route {
 			self::wbss_nocache();
 			$GLOBALS['pagenow'] = 'wp-login.php';
 			add_action( 'wp_loaded', array( __CLASS__, 'wbss_dispatch' ), PHP_INT_MAX );
+		}
+	}
+
+	public static function wbss_hide_admin() {
+		if ( ! self::$slug || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || is_user_logged_in() ) {
+			return;
+		}
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
+		$path = untrailingslashit( explode( '?', $uri, 2 )[0] );
+		$base = untrailingslashit( wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+		if ( in_array( $path, array( $base . '/login', $base . '/login.php', $base . '/wp-login.php' ), true ) ) {
+			remove_action( 'template_redirect', 'wp_redirect_admin_locations', 1000 );
+		}
+		if ( is_admin() && in_array( $GLOBALS['pagenow'] ?? '', array( 'admin-post.php', 'async-upload.php', 'load-styles.php', 'load-scripts.php' ), true ) ) {
+			return;
+		}
+		if ( is_admin() || $base . '/wp-admin' === $path ) {
+			self::wbss_nocache();
+			status_header( 404 );
+			exit;
 		}
 	}
 

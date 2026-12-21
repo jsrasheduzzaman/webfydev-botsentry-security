@@ -19,6 +19,7 @@ class Wbss_Traffic_Control_Enforcement {
 			return;
 		}
 
+		Wbss_Overview::wbss_track();
 		if ( Wbss_Ip_Rules::is_listed( 'allow', $ip ) ) {
 			do_action( 'wbss_traffic_control_ip_allowed', $ip, 'manual_allow_list' );
 			return;

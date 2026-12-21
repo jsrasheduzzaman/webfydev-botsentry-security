@@ -159,173 +159,159 @@ class Wbss_Settings_Admin {
 	);
 	}
 
+	private function wbss_switch( $name, $enabled, $title, $description, $icon ) {
+		?>
+		<label class="wbss-preference-switch">
+			<span class="dashicons <?php echo esc_attr( $icon ); ?>" aria-hidden="true"></span>
+			<span><strong><?php echo esc_html( $title ); ?></strong><small><?php echo esc_html( $description ); ?></small></span>
+			<span class="bs-rule-switch">
+				<input type="checkbox" role="switch" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $enabled ); ?>>
+				<span class="bs-rule-switch-track" aria-hidden="true"></span>
+			</span>
+		</label>
+		<?php
+	}
+
+	private function wbss_choices( $name, $current, $legend, $options ) {
+		?>
+		<fieldset class="wbss-preference-choices">
+			<legend><?php echo esc_html( $legend ); ?></legend>
+			<div class="wbss-preference-options">
+				<?php foreach ( $options as $key => $option ) : ?>
+					<label class="wbss-preference-option">
+						<input type="radio" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( $current, $key ); ?>>
+						<span><strong><?php echo esc_html( $option[0] ); ?></strong><small><?php echo esc_html( $option[1] ); ?></small></span>
+					</label>
+				<?php endforeach; ?>
+			</div>
+		</fieldset>
+		<?php
+	}
+
+	private function wbss_preference_actions( $scope, $label ) {
+		?>
+		<div class="wbss-preference-actions">
+			<button type="submit" class="button button-primary bs-wp-button" id="wbss-settings-<?php echo esc_attr( $scope ); ?>-submit">
+				<span class="dashicons dashicons-saved" aria-hidden="true"></span><?php echo esc_html( $label ); ?>
+			</button>
+			<button type="button" class="bs-outline-button" data-wbss-reset-settings="<?php echo esc_attr( $scope ); ?>">
+				<span class="dashicons dashicons-backup" aria-hidden="true"></span><?php esc_html_e( 'Restore safe defaults', 'webfydev-botsentry-security' ); ?>
+			</button>
+			<span class="wbss-save-status" role="status" aria-live="polite"></span>
+		</div>
+		<?php
+	}
+
+	private function wbss_modes() {
+		return array(
+			'recommended' => array( __( 'Recommended', 'webfydev-botsentry-security' ), __( 'Choose a response based on the signal.', 'webfydev-botsentry-security' ) ),
+			'monitor'     => array( __( 'Monitor only', 'webfydev-botsentry-security' ), __( 'Record matches without blocking requests.', 'webfydev-botsentry-security' ) ),
+			'strict'      => array( __( 'Strict', 'webfydev-botsentry-security' ), __( 'Block uncertain activity as well as known threats.', 'webfydev-botsentry-security' ) ),
+		);
+	}
+
+	private function wbss_ip_modes() {
+		return array(
+			'masked' => array( __( 'Masked IP', 'webfydev-botsentry-security' ), __( 'Hide part of the address. Recommended for privacy.', 'webfydev-botsentry-security' ) ),
+			'hash'   => array( __( 'Hashed IP', 'webfydev-botsentry-security' ), __( 'Group events without storing the original address.', 'webfydev-botsentry-security' ) ),
+			'full'   => array( __( 'Full IP', 'webfydev-botsentry-security' ), __( 'Keep the full address for IP rules. Less private.', 'webfydev-botsentry-security' ) ),
+		);
+	}
+
 	public function render_general_fragment() {
-	$settings = Wbss_Settings::get_general_settings();
-	$modes    = Wbss_Settings::get_default_modes();
-
-	ob_start();
-	?>
-<div class="bs-panel">
-<div class="bs-crawler-intro">
-<div>
-<div class="bs-inline-title">
-<h2><?php esc_html_e( 'General Settings', 'webfydev-botsentry-security' ); ?></h2>
-<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
-</div>
-<p><?php esc_html_e( 'Basic plugin preferences, validated and stored in the WordPress options table.', 'webfydev-botsentry-security' ); ?></p>
-</div>
-<span id="wbss-settings-general-badge"><?php echo $this->render_general_badge( $settings ); ?></span>
-</div>
-
-<div class="bs-info-note">
-<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-<span><?php esc_html_e( 'These preferences are saved and validated, but they are not enforced on their own yet. The enforcement hooks that consume them — master switch behaviour, trusted crawler verification, firewall and rate limiting — arrive in later roadmap steps. The Traffic Control and WordPress Hardening screens already enforce their own saved settings.', 'webfydev-botsentry-security' ); ?></span>
-</div>
-
-<form id="wbss-settings-general-form" class="wbss-hardening-form">
-<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>">
-<div class="wbss-general-settings-form">
-<label>
-<span><?php esc_html_e( 'Enable BotSentry protection', 'webfydev-botsentry-security' ); ?></span>
-<select name="enabled">
-<option value="0" <?php selected( empty( $settings['enabled'] ) ); ?>><?php esc_html_e( 'Disabled — master switch off', 'webfydev-botsentry-security' ); ?></option>
-<option value="1" <?php selected( ! empty( $settings['enabled'] ) ); ?>><?php esc_html_e( 'Enabled — master switch on', 'webfydev-botsentry-security' ); ?></option>
-</select>
-</label>
-<label>
-<span><?php esc_html_e( 'Default protection mode', 'webfydev-botsentry-security' ); ?></span>
-<select name="default_mode">
-<?php foreach ( $modes as $value => $label ) : ?>
-<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['default_mode'], $value ); ?>><?php echo esc_html( $label ); ?></option>
-<?php endforeach; ?>
-</select>
-</label>
-<label>
-<span><?php esc_html_e( 'Show admin notices', 'webfydev-botsentry-security' ); ?></span>
-<select name="show_notices">
-<option value="0" <?php selected( empty( $settings['show_notices'] ) ); ?>><?php esc_html_e( 'Hidden', 'webfydev-botsentry-security' ); ?></option>
-<option value="1" <?php selected( ! empty( $settings['show_notices'] ) ); ?>><?php esc_html_e( 'Visible', 'webfydev-botsentry-security' ); ?></option>
-</select>
-</label>
-<div class="wbss-rate-limiting-actions">
-<button type="submit" class="button button-primary bs-wp-button" id="wbss-settings-general-submit">
-<span class="dashicons dashicons-saved" aria-hidden="true"></span>
-<?php esc_html_e( 'Save general settings', 'webfydev-botsentry-security' ); ?>
-</button>
-<button type="button" class="bs-outline-button" data-wbss-reset-settings="general">
-<?php esc_html_e( 'Restore safe defaults', 'webfydev-botsentry-security' ); ?>
-</button>
-<span class="wbss-save-status" role="status" aria-live="polite"></span>
-</div>
-</div>
-</form>
-</div>
-<?php
-	return ob_get_clean();
+		$settings = Wbss_Settings::get_general_settings();
+		ob_start();
+		?>
+		<div class="bs-panel">
+			<div class="bs-crawler-intro">
+				<div>
+					<div class="bs-inline-title">
+						<h2><?php esc_html_e( 'General Settings', 'webfydev-botsentry-security' ); ?></h2>
+						<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
+					</div>
+					<p><?php esc_html_e( 'Set your protection preferences and choose whether to show admin notices.', 'webfydev-botsentry-security' ); ?></p>
+				</div>
+				<span id="wbss-settings-general-badge"><?php echo $this->render_general_badge( $settings ); ?></span>
+			</div>
+			<div class="bs-info-note">
+				<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+				<span><?php esc_html_e( 'These preferences are saved but not yet enforced. Each protection module uses its own settings.', 'webfydev-botsentry-security' ); ?></span>
+			</div>
+			<form id="wbss-settings-general-form" class="wbss-preferences">
+				<?php
+				wp_nonce_field( self::NONCE_ACTION, '_wpnonce', false );
+				$this->wbss_switch( 'enabled', $settings['enabled'], __( 'BotSentry protection', 'webfydev-botsentry-security' ), __( 'Prefer protection on by default.', 'webfydev-botsentry-security' ), 'dashicons-shield-alt' );
+				$this->wbss_switch( 'show_notices', $settings['show_notices'], __( 'Admin notices', 'webfydev-botsentry-security' ), __( 'Show BotSentry notices in the WordPress dashboard.', 'webfydev-botsentry-security' ), 'dashicons-megaphone' );
+				$this->wbss_choices( 'default_mode', $settings['default_mode'], __( 'Default protection mode', 'webfydev-botsentry-security' ), $this->wbss_modes() );
+				$this->wbss_preference_actions( 'general', __( 'Save general settings', 'webfydev-botsentry-security' ) );
+				?>
+			</form>
+		</div>
+		<?php
+		return ob_get_clean();
 	}
 
 	public function render_privacy_fragment() {
-	$settings = Wbss_Settings::get_privacy_settings();
-	$hours    = Wbss_Settings::get_event_retention_options();
-	$days     = Wbss_Settings::get_aggregate_retention_options();
-	$ip_modes = Wbss_Settings::get_ip_storage_options();
-
-	ob_start();
-	?>
-<div class="bs-panel">
-<div class="bs-crawler-intro">
-<div>
-<div class="bs-inline-title">
-<h2><?php esc_html_e( 'Privacy &amp; Logs', 'webfydev-botsentry-security' ); ?></h2>
-<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
-</div>
-<p><?php esc_html_e( 'Choose what security activity information the plugin may retain. Stored in the WordPress options table.', 'webfydev-botsentry-security' ); ?></p>
-</div>
-<span id="wbss-settings-privacy-badge"><?php echo $this->render_privacy_badge( $settings ); ?></span>
-</div>
-
-<div class="bs-info-note">
-<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-<span><?php esc_html_e( 'Activity stores rule matches locally for up to 24 hours. IP settings apply to new events. Masked and hashed entries cannot be used for IP rules. To remove earlier records, clear all activity. Dashboard statistics are still a preview.', 'webfydev-botsentry-security' ); ?></span>
-</div>
-
-<form id="wbss-settings-privacy-form" class="wbss-hardening-form">
-<input type="hidden" name="_wpnonce" value="<?php echo esc_attr( wp_create_nonce( self::NONCE_ACTION ) ); ?>">
-<div class="wbss-privacy-settings-form">
-<label>
-<span><?php esc_html_e( 'Enable security event logging', 'webfydev-botsentry-security' ); ?></span>
-<select name="logging_enabled">
-<option value="0" <?php selected( empty( $settings['logging_enabled'] ) ); ?>><?php esc_html_e( 'Disabled — log nothing', 'webfydev-botsentry-security' ); ?></option>
-<option value="1" <?php selected( ! empty( $settings['logging_enabled'] ) ); ?>><?php esc_html_e( 'Enabled — store security events', 'webfydev-botsentry-security' ); ?></option>
-</select>
-</label>
-<label>
-<span><?php esc_html_e( 'Detailed event retention', 'webfydev-botsentry-security' ); ?></span>
-<select name="event_retention_hours">
-<?php foreach ( $hours as $value => $label ) : ?>
-<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) $settings['event_retention_hours'], (string) $value ); ?>><?php echo esc_html( $label ); ?></option>
-<?php endforeach; ?>
-</select>
-</label>
-<label>
-<span><?php esc_html_e( 'Aggregate dashboard statistics retention', 'webfydev-botsentry-security' ); ?></span>
-<select name="aggregate_retention_days">
-<?php foreach ( $days as $value => $label ) : ?>
-<option value="<?php echo esc_attr( $value ); ?>" <?php selected( (string) $settings['aggregate_retention_days'], (string) $value ); ?>><?php echo esc_html( $label ); ?></option>
-<?php endforeach; ?>
-</select>
-</label>
-<label>
-<span><?php esc_html_e( 'IP storage preference', 'webfydev-botsentry-security' ); ?></span>
-<select name="ip_storage">
-<?php foreach ( $ip_modes as $value => $label ) : ?>
-<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['ip_storage'], $value ); ?>><?php echo esc_html( $label ); ?></option>
-<?php endforeach; ?>
-</select>
-</label>
-<div class="wbss-rate-limiting-actions">
-<button type="submit" class="button button-primary bs-wp-button" id="wbss-settings-privacy-submit">
-<span class="dashicons dashicons-saved" aria-hidden="true"></span>
-<?php esc_html_e( 'Save privacy preferences', 'webfydev-botsentry-security' ); ?>
-</button>
-<button type="button" class="bs-outline-button" data-wbss-reset-settings="privacy">
-<?php esc_html_e( 'Restore safe defaults', 'webfydev-botsentry-security' ); ?>
-</button>
-<span class="wbss-save-status" role="status" aria-live="polite"></span>
-</div>
-</div>
-</form>
-</div>
-<?php
-	return ob_get_clean();
+		$settings = Wbss_Settings::get_privacy_settings();
+		ob_start();
+		?>
+		<div class="bs-panel">
+			<div class="bs-crawler-intro">
+				<div>
+					<div class="bs-inline-title">
+						<h2><?php esc_html_e( 'Privacy &amp; Logs', 'webfydev-botsentry-security' ); ?></h2>
+						<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
+					</div>
+					<p><?php esc_html_e( 'Choose what BotSentry records locally and how long it keeps the data.', 'webfydev-botsentry-security' ); ?></p>
+				</div>
+				<span id="wbss-settings-privacy-badge"><?php echo $this->render_privacy_badge( $settings ); ?></span>
+			</div>
+			<form id="wbss-settings-privacy-form" class="wbss-preferences">
+				<?php
+				wp_nonce_field( self::NONCE_ACTION, '_wpnonce', false );
+				$this->wbss_switch( 'logging_enabled', $settings['logging_enabled'], __( 'Security event logging', 'webfydev-botsentry-security' ), __( 'Record Activity events and daily Overview totals. Turning this off stops both collections.', 'webfydev-botsentry-security' ), 'dashicons-list-view' );
+				?>
+				<div class="wbss-retention-fields">
+					<label>
+						<span><?php esc_html_e( 'Keep Activity events for', 'webfydev-botsentry-security' ); ?></span>
+						<select name="event_retention_hours">
+							<?php foreach ( Wbss_Settings::get_event_retention_options() as $hours => $label ) : ?>
+								<option value="<?php echo esc_attr( $hours ); ?>" <?php selected( $settings['event_retention_hours'], $hours ); ?>><?php echo esc_html( sprintf( _n( '%d hour', '%d hours', $hours, 'webfydev-botsentry-security' ), $hours ) ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Keep Overview totals for', 'webfydev-botsentry-security' ); ?></span>
+						<select name="aggregate_retention_days">
+							<?php foreach ( Wbss_Settings::get_aggregate_retention_options() as $days => $label ) : ?>
+								<option value="<?php echo esc_attr( $days ); ?>" <?php selected( $settings['aggregate_retention_days'], $days ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+				</div>
+				<?php $this->wbss_choices( 'ip_storage', $settings['ip_storage'], __( 'IP address storage', 'webfydev-botsentry-security' ), $this->wbss_ip_modes() ); ?>
+				<div class="bs-info-note">
+					<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+					<span><?php esc_html_e( 'IP settings apply only to new events. Overview totals contain no visitor details. Clearing all Activity removes both events and totals.', 'webfydev-botsentry-security' ); ?></span>
+				</div>
+				<?php $this->wbss_preference_actions( 'privacy', __( 'Save privacy preferences', 'webfydev-botsentry-security' ) ); ?>
+			</form>
+		</div>
+		<?php
+		return ob_get_clean();
 	}
 
 	private function render_general_badge( $settings ) {
-	$modes     = Wbss_Settings::get_default_modes();
-	$mode      = isset( $settings['default_mode'] ) && is_string( $settings['default_mode'] ) ? $settings['default_mode'] : 'recommended';
-	$mode_text = isset( $modes[ $mode ] ) ? $modes[ $mode ] : $mode;
-	$mode_text = trim( explode( '—', $mode_text )[0] );
-	$enabled   = ! empty( $settings['enabled'] );
-	$text      = $enabled
-	? __( 'Protection enabled', 'webfydev-botsentry-security' )
-	: __( 'Protection disabled', 'webfydev-botsentry-security' );
-	$badge_class = $enabled ? 'bs-badge-green' : 'bs-badge-red';
-
-	return '<span class="bs-badge ' . esc_attr( $badge_class ) . '">' . esc_html( $text ) . '</span>'
-	. ' <span class="bs-badge bs-badge-neutral">' . esc_html( $mode_text ) . '</span>';
+		$mode = $this->wbss_modes()[ $settings['default_mode'] ][0];
+		$text = $settings['enabled'] ? $mode : __( 'Off', 'webfydev-botsentry-security' );
+		return '<span class="bs-badge bs-badge-neutral">' . esc_html( sprintf( __( 'Preference: %s', 'webfydev-botsentry-security' ), $text ) ) . '</span>';
 	}
 
 	private function render_privacy_badge( $settings ) {
-	$ip_modes = Wbss_Settings::get_ip_storage_options();
-	$ip       = isset( $settings['ip_storage'] ) && is_string( $settings['ip_storage'] ) ? $settings['ip_storage'] : 'masked';
-	$ip_text  = isset( $ip_modes[ $ip ] ) ? trim( explode( '—', $ip_modes[ $ip ] )[0] ) : $ip;
-	$logging  = ! empty( $settings['logging_enabled'] );
-	$text     = $logging
-	? __( 'Event logging on', 'webfydev-botsentry-security' )
-	: __( 'Event logging off', 'webfydev-botsentry-security' );
-
-	return '<span class="bs-badge ' . ( $logging ? 'bs-badge-green' : 'bs-badge-neutral' ) . '">' . esc_html( $text ) . '</span>'
-	. ' <span class="bs-badge bs-badge-neutral">' . esc_html( $ip_text ) . '</span>';
+		$ip      = $this->wbss_ip_modes()[ $settings['ip_storage'] ][0];
+		$logging = $settings['logging_enabled'];
+		$text    = $logging ? __( 'Logging on', 'webfydev-botsentry-security' ) : __( 'Logging off', 'webfydev-botsentry-security' );
+		return '<span class="bs-badge ' . ( $logging ? 'bs-badge-green' : 'bs-badge-neutral' ) . '">' . esc_html( $text ) . '</span> <span class="bs-badge bs-badge-neutral">' . esc_html( $ip ) . '</span>';
 	}
 
 	public function render_advanced_fragment() {
@@ -760,7 +746,7 @@ class Wbss_Settings_Admin {
 						<strong><?php esc_html_e( 'Export settings', 'webfydev-botsentry-security' ); ?></strong>
 						<small><?php esc_html_e( 'Download a validated JSON backup of your BotSentry configuration.', 'webfydev-botsentry-security' ); ?></small>
 					</div>
-					<button type="button" class="bs-outline-button" data-wbss-tool="export"><?php esc_html_e( 'Export settings', 'webfydev-botsentry-security' ); ?></button>
+					<button type="button" class="bs-outline-button" data-wbss-tool="export"><span class="dashicons dashicons-download" aria-hidden="true"></span><?php esc_html_e( 'Export settings', 'webfydev-botsentry-security' ); ?></button>
 				</div>
 
 				<div class="bs-tool-item">
@@ -770,7 +756,7 @@ class Wbss_Settings_Admin {
 					</div>
 					<div>
 						<input type="file" id="wbss-tools-import-file" accept=".json,application/json" hidden>
-						<button type="button" class="bs-outline-button" data-wbss-tool="import"><?php esc_html_e( 'Choose file', 'webfydev-botsentry-security' ); ?></button>
+						<button type="button" class="bs-outline-button" data-wbss-tool="import"><span class="dashicons dashicons-upload" aria-hidden="true"></span><?php esc_html_e( 'Choose file', 'webfydev-botsentry-security' ); ?></button>
 					</div>
 				</div>
 
@@ -779,7 +765,7 @@ class Wbss_Settings_Admin {
 						<strong><?php esc_html_e( 'Compatibility check', 'webfydev-botsentry-security' ); ?></strong>
 						<small><?php esc_html_e( 'Review common WordPress, cache, SEO and ecommerce integration points.', 'webfydev-botsentry-security' ); ?></small>
 					</div>
-					<button type="button" class="bs-outline-button" data-wbss-tool="compat"><?php esc_html_e( 'Run check', 'webfydev-botsentry-security' ); ?></button>
+					<button type="button" class="bs-outline-button" data-wbss-tool="compat"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Run check', 'webfydev-botsentry-security' ); ?></button>
 				</div>
 
 				<div id="wbss-tools-compat-results" class="wbss-advanced-drawer" hidden></div>
@@ -789,7 +775,7 @@ class Wbss_Settings_Admin {
 						<strong><?php esc_html_e( 'Restore safe defaults', 'webfydev-botsentry-security' ); ?></strong>
 						<small><?php esc_html_e( 'Reset plugin preferences after an explicit confirmation.', 'webfydev-botsentry-security' ); ?></small>
 					</div>
-					<button type="button" class="bs-outline-button" data-wbss-tool="reset-all"><?php esc_html_e( 'Restore defaults', 'webfydev-botsentry-security' ); ?></button>
+					<button type="button" class="bs-outline-button" data-wbss-tool="reset-all"><span class="dashicons dashicons-backup" aria-hidden="true"></span><?php esc_html_e( 'Restore defaults', 'webfydev-botsentry-security' ); ?></button>
 				</div>
 			</div>
 
