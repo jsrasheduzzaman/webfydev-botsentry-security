@@ -101,23 +101,9 @@ class Wbss_Ai_Crawler_Admin {
 			return;
 		}
 
-		$option_names = array(
-			Wbss_Ai_Crawler_Policies::OPTION,
-			Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION,
-		);
-		foreach ( $option_names as $option_name ) {
-			if ( ! isset( $_POST[ $option_name ] ) ) {
-				wp_send_json_error(
-					array( 'message' => __( 'The crawler settings form was incomplete. Refresh the page and try again.', 'webfydev-botsentry-security' ) ),
-					400
-				);
-				return;
-			}
-		}
-
-		$policy_input  = wp_unslash( $_POST[ Wbss_Ai_Crawler_Policies::OPTION ] );
-		$enabled_input = wp_unslash( $_POST[ Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION ] );
-		if ( ! is_array( $policy_input ) || ! is_array( $enabled_input ) ) {
+		if ( ! isset( $_POST[ Wbss_Ai_Crawler_Policies::OPTION ], $_POST[ Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION ] )
+			|| ! is_array( $_POST[ Wbss_Ai_Crawler_Policies::OPTION ] )
+			|| ! is_array( $_POST[ Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION ] ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'The crawler settings form contained invalid data.', 'webfydev-botsentry-security' ) ),
 				400
@@ -125,8 +111,8 @@ class Wbss_Ai_Crawler_Admin {
 			return;
 		}
 
-		$policies        = Wbss_Ai_Crawler_Policies::sanitize_policies( $policy_input );
-		$enabled_map     = Wbss_Ai_Crawler_Policies::sanitize_enabled_providers( $enabled_input );
+		$policies    = Wbss_Ai_Crawler_Policies::sanitize_policies( array_map( 'sanitize_text_field', wp_unslash( $_POST[ Wbss_Ai_Crawler_Policies::OPTION ] ) ) );
+		$enabled_map = Wbss_Ai_Crawler_Policies::sanitize_enabled_providers( array_map( 'sanitize_text_field', wp_unslash( $_POST[ Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION ] ) ) );
 
 		$previous_policies = get_option( Wbss_Ai_Crawler_Policies::OPTION, null );
 		$previous_enabled  = get_option( Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION, null );
@@ -156,7 +142,6 @@ class Wbss_Ai_Crawler_Admin {
 		}
 
 		if ( $failed_options ) {
-			error_log( 'BotSentry could not verify saved AI crawler option(s): ' . implode( ', ', $failed_options ) . '.' );
 			wp_send_json_error(
 				array( 'message' => __( 'AI crawler rules could not be stored. Please try again.', 'webfydev-botsentry-security' ) ),
 				500
@@ -180,11 +165,9 @@ class Wbss_Ai_Crawler_Admin {
 			$group_labels[ $entry['group'] ] = $groups[ $entry['group'] ];
 		}
 
-		$showing_text = sprintf( __( 'Showing %1$s of %2$s catalogue entries', 'webfydev-botsentry-security' ), number_format_i18n( $counts['total'] ), number_format_i18n( $counts['total'] ) );
+		$showing_text = __( 'Catalogue entries:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $counts['total'] );
 
-		$policy_counts_text = sprintf( __( 'Allowed %1$s · Monitored %2$s · Blocked %3$s', 'webfydev-botsentry-security' ), number_format_i18n( $counts['allow'] ), number_format_i18n( $counts['monitor'] ), number_format_i18n( $counts['block'] ) );
-
-		ob_start();
+		$policy_counts_text = __( 'Allowed:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $counts['allow'] ) . ' · ' . __( 'Monitored:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $counts['monitor'] ) . ' · ' . __( 'Blocked:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $counts['block'] );
 		?>
 		<form method="post" action="options.php" id="wbss-ai-crawler-form">
 			<?php settings_fields( self::SETTINGS_GROUP ); ?>
@@ -271,32 +254,31 @@ class Wbss_Ai_Crawler_Admin {
 			</div>
 		</form>
 		<?php
-		return ob_get_clean();
 	}
 
 	private function render_provider_card( $entry, $action, $enabled ) {
-		$groups             = Wbss_Ai_Crawler_Catalog::get_groups();
-		$group_label        = isset( $groups[ $entry['group'] ] ) ? $groups[ $entry['group'] ] : $entry['group'];
+		$groups              = Wbss_Ai_Crawler_Catalog::get_groups();
+		$group_label         = isset( $groups[ $entry['group'] ] ) ? $groups[ $entry['group'] ] : $entry['group'];
 		$display_group_label = 'google-ai' === $entry['group'] ? __( 'Google', 'webfydev-botsentry-security' ) : $group_label;
-		$action_labels      = array(
+		$action_labels       = array(
 			'allow'   => __( 'Allow', 'webfydev-botsentry-security' ),
 			'monitor' => __( 'Monitor', 'webfydev-botsentry-security' ),
 			'block'   => __( 'Block', 'webfydev-botsentry-security' ),
 		);
-		$badge_class        = 'allow' === $action ? 'green' : ( 'block' === $action ? 'red' : 'amber' );
-		$badge_label        = $enabled ? $action_labels[ $action ] : __( 'Paused', 'webfydev-botsentry-security' );
+		$badge_class         = 'allow' === $action ? 'green' : ( 'block' === $action ? 'red' : 'amber' );
+		$badge_label         = $enabled ? $action_labels[ $action ] : __( 'Paused', 'webfydev-botsentry-security' );
 		if ( ! $enabled ) {
 			$badge_class = 'neutral';
 		}
 		$verification       = isset( $entry['verification'] ) ? $entry['verification'] : 'uncertain';
 		$verification_label = 'verified' === $verification ? __( 'Verified', 'webfydev-botsentry-security' ) : ( 'community' === $verification ? __( 'Community-reported', 'webfydev-botsentry-security' ) : __( 'Unverified', 'webfydev-botsentry-security' ) );
 		$verification_class = 'verified' === $verification ? 'green' : ( 'community' === $verification ? 'neutral' : 'amber' );
-		$select_name  = Wbss_Ai_Crawler_Policies::OPTION . '[' . $entry['id'] . ']';
-		$enabled_name = Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION . '[' . $entry['id'] . ']';
+		$select_name        = Wbss_Ai_Crawler_Policies::OPTION . '[' . $entry['id'] . ']';
+		$enabled_name       = Wbss_Ai_Crawler_Policies::ENABLED_PROVIDERS_OPTION . '[' . $entry['id'] . ']';
 
-		$action_aria_label = sprintf( __( 'Action for %s', 'webfydev-botsentry-security' ), $entry['name'] );
+		$action_aria_label = __( 'Action:', 'webfydev-botsentry-security' ) . ' ' . $entry['name'];
 
-		$switch_aria_label = sprintf( __( 'Rule status for %s', 'webfydev-botsentry-security' ), $entry['name'] );
+		$switch_aria_label = __( 'Rule status:', 'webfydev-botsentry-security' ) . ' ' . $entry['name'];
 		?>
 		<article
 			class="bs-provider-card wbss-no-bulk-select"
@@ -366,13 +348,6 @@ class Wbss_Ai_Crawler_Admin {
 	}
 
 	public function render_notices() {
-
-		$settings_updated = isset( $_GET['settings-updated'] ) && is_string( $_GET['settings-updated'] ) ? sanitize_text_field( wp_unslash( $_GET['settings-updated'] ) ) : '';
-
-		if ( 'true' === $settings_updated ) {
-			echo '<div class="notice notice-success is-dismissible" id="wbss-notice-saved"><p>' . esc_html__( 'AI crawler rules saved.', 'webfydev-botsentry-security' ) . '</p></div>';
-		}
-
 		settings_errors( self::SETTINGS_GROUP );
 	}
 }

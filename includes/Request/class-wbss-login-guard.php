@@ -4,8 +4,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Wbss_Login_Guard {
-	const BRUTE = 'wbss_brute_force';
-	const TRAP  = 'wbss_login_honeypot';
+	const BRUTE  = 'wbss_brute_force';
+	const TRAP   = 'wbss_login_honeypot';
 	const LIMITS = array(
 		'attempts' => array( 5, 10, 15, 20 ),
 		'window'   => array( 10, 5, 15, 30 ),
@@ -19,11 +19,14 @@ final class Wbss_Login_Guard {
 		add_filter( 'authenticate', array( __CLASS__, 'wbss_check' ), 100, 3 );
 		add_action( 'login_form', array( __CLASS__, 'wbss_field' ) );
 		add_action( 'woocommerce_login_form', array( __CLASS__, 'wbss_field' ) );
-		add_filter( 'login_form_middle', static function ( $html ) {
-			ob_start();
-			self::wbss_field();
-			return $html . ob_get_clean();
-		} );
+		add_filter(
+			'login_form_middle',
+			static function ( $html ) {
+				ob_start();
+				self::wbss_field();
+				return $html . ob_get_clean();
+			}
+		);
 	}
 
 	public static function wbss_field() {
@@ -38,14 +41,14 @@ final class Wbss_Login_Guard {
 	}
 
 	public static function wbss_check( $user, $login, $password ) {
-		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || '' === $login || '' === $password || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) || wp_doing_cron() ) {
+		if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'POST' !== sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) || '' === $login || '' === $password || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) || ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) || wp_doing_cron() ) {
 			return $user;
 		}
 		if ( 'wp-login.php' !== ( $GLOBALS['pagenow'] ?? '' ) && ! isset( $_POST['log'], $_POST['pwd'] ) && ! isset( $_POST['woocommerce-login-nonce'] ) ) {
 			return $user;
 		}
 		$trap = get_option( self::TRAP, array() );
-		if ( ! empty( $trap['enabled'] ) && '' !== trim( Wbss_Two_Factor::wbss_input( 'wbss_extra_field' ) ) && wp_verify_nonce( Wbss_Two_Factor::wbss_input( 'wbss_trap_nonce' ), 'wbss_trap' ) ) {
+		if ( ! empty( $trap['enabled'] ) && isset( $_POST['wbss_extra_field'] ) && is_string( $_POST['wbss_extra_field'] ) && '' !== sanitize_text_field( wp_unslash( $_POST['wbss_extra_field'] ) ) && wp_verify_nonce( Wbss_Two_Factor::wbss_input( $_POST, 'wbss_trap_nonce' ), 'wbss_trap' ) ) {
 			do_action( 'wbss_login_signal', 'honeypot' );
 		}
 		$failed = is_wp_error( $user ) && in_array( $user->get_error_code(), array( 'invalid_username', 'invalid_email', 'incorrect_password', 'authentication_failed' ), true );
@@ -89,7 +92,7 @@ final class Wbss_Login_Guard {
 				$now + MINUTE_IN_SECONDS * $guard['cooldown']
 			)
 		);
-		$count = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT hit_count FROM %i WHERE ip_key = %s', $table, $key ) );
+		$count = Wbss_Rate_Limiting_Counter_Store::wbss_hit_count( $key );
 		if ( $count === $limit ) {
 			do_action( 'wbss_login_signal', 'cooldown' );
 		}

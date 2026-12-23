@@ -5,9 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Wbss_Custom_User_Agent_Rules {
 
-	const OPTION = 'wbss_custom_user_agent_rules';
-	const MAX_RULES = 100;
-	const MAX_NAME_LENGTH = 100;
+	const OPTION           = 'wbss_custom_user_agent_rules';
+	const MAX_RULES        = 100;
+	const MAX_NAME_LENGTH  = 100;
 	const MAX_VALUE_LENGTH = 256;
 
 	public static function get_protected_tokens() {
@@ -153,7 +153,7 @@ class Wbss_Custom_User_Agent_Rules {
 			if ( $rule['id'] === $rule_id ) {
 				$rules[ $index ] = array_merge( $rule, $fields );
 				update_option( self::OPTION, $rules );
-				return $rules === get_option( self::OPTION, array() );
+				return get_option( self::OPTION, array() ) === $rules;
 			}
 		}
 

@@ -138,9 +138,9 @@
 	function formatMatches(names) {
 		var visibleNames = names.slice(0, 3);
 		if (names.length > visibleNames.length) {
-			visibleNames.push(message('moreMatches', 'and %s more').replace('%s', String(names.length - visibleNames.length)));
+			visibleNames.push(message('moreMatches', 'Additional matches:') + ' ' + String(names.length - visibleNames.length));
 		}
-		return message('previewMatches', 'Possible overlap with: %s').replace('%s', visibleNames.join(', '));
+		return message('previewMatches', 'Possible overlap with:') + ' ' + visibleNames.join(', ');
 	}
 
 	function updateChecklist() {

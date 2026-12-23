@@ -4,7 +4,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Wbss_Login_Route {
-	const OPTION = 'wbss_login_slug';
+	const OPTION         = 'wbss_login_slug';
 	private static $slug = '';
 
 	public static function wbss_init() {
@@ -45,14 +45,13 @@ final class Wbss_Login_Route {
 			add_action( 'init', array( __CLASS__, 'wbss_hide_admin' ), 0 );
 			add_filter( 'wp_redirect', array( __CLASS__, 'wbss_redirect' ) );
 			add_filter( 'site_url', array( __CLASS__, 'wbss_url' ), 20, 2 );
-			if ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || 'wp-login.php' === basename( $_SERVER['SCRIPT_NAME'] ?? '' ) ) {
+			if ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || 'wp-login.php' === ( isset( $_SERVER['SCRIPT_NAME'] ) && is_string( $_SERVER['SCRIPT_NAME'] ) ? basename( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) ) : '' ) ) {
 				self::wbss_nocache();
 				status_header( 404 );
 				exit;
 			}
 		}
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$path = explode( '?', $uri, 2 )[0];
+		$path = Wbss_Settings::wbss_request_path( Wbss_Settings::wbss_sanitized_server() );
 		if ( self::$slug && untrailingslashit( $path ) === untrailingslashit( wp_parse_url( home_url( '/' . self::$slug ), PHP_URL_PATH ) ) ) {
 			self::wbss_nocache();
 			$GLOBALS['pagenow'] = 'wp-login.php';
@@ -64,8 +63,7 @@ final class Wbss_Login_Route {
 		if ( ! self::$slug || wp_doing_ajax() || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) || is_user_logged_in() ) {
 			return;
 		}
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$path = untrailingslashit( explode( '?', $uri, 2 )[0] );
+		$path = untrailingslashit( Wbss_Settings::wbss_request_path( Wbss_Settings::wbss_sanitized_server() ) );
 		$base = untrailingslashit( wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
 		if ( in_array( $path, array( $base . '/login', $base . '/login.php', $base . '/wp-login.php' ), true ) ) {
 			remove_action( 'template_redirect', 'wp_redirect_admin_locations', 1000 );
@@ -110,12 +108,15 @@ final class Wbss_Login_Route {
 		if ( ! isset( $_POST['wbss_probe'] ) || ! is_404() || ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
-		$slug = Wbss_Two_Factor::wbss_input( 'wbss_slug' );
-		if ( ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( 'wbss_probe' ), 'wbss_probe' ) || ! self::wbss_supported() || ! self::wbss_valid( $slug ) ) {
+		if ( ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( $_POST, 'wbss_probe' ), 'wbss_probe' ) || ! self::wbss_supported() ) {
+			return;
+		}
+		$slug = Wbss_Two_Factor::wbss_input( $_POST, 'wbss_slug' );
+		if ( ! self::wbss_valid( $slug ) ) {
 			return;
 		}
 		$path = wp_parse_url( home_url( '/' . $slug . '/' ), PHP_URL_PATH );
-		if ( ( $_SERVER['REQUEST_URI'] ?? '' ) !== $path ) {
+		if ( Wbss_Settings::wbss_request_path( Wbss_Settings::wbss_sanitized_server(), false ) !== $path ) {
 			return;
 		}
 		global $wp;

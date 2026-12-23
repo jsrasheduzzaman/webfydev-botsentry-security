@@ -52,13 +52,13 @@ class Wbss_Robots_Txt_Integration {
 		return ! empty( $settings['enabled'] );
 	}
 
-	public static function filter_robots_txt( $output, $public ) {
+	public static function filter_robots_txt( $output, $is_public ) {
 		$settings = self::get_settings();
 		if ( empty( $settings['enabled'] ) ) {
 			return $output;
 		}
 
-		if ( '0' === (string) $public ) {
+		if ( '0' === (string) $is_public ) {
 			return $output;
 		}
 
@@ -278,9 +278,9 @@ class Wbss_Robots_Txt_Integration {
 			$settings = self::sanitize_settings( $settings );
 		}
 
-		$public      = (string) get_option( 'blog_public', '1' );
+		$is_public   = (string) get_option( 'blog_public', '1' );
 		$base_output = "User-agent: *\n";
-		if ( '0' === $public ) {
+		if ( '0' === $is_public ) {
 			$base_output .= "Disallow: /\n";
 		} else {
 			$site_url     = wp_parse_url( site_url() );
@@ -293,18 +293,18 @@ class Wbss_Robots_Txt_Integration {
 		if ( false !== $was_hooked ) {
 			remove_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ), 999 );
 		}
-		$filtered_base = (string) apply_filters( 'robots_txt', $base_output, $public );
+		$filtered_base = (string) apply_filters( 'robots_txt', $base_output, $is_public );
 		if ( false !== $was_hooked ) {
 			add_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ), 999, 2 );
 		}
 
-		if ( '0' === $public ) {
+		if ( '0' === $is_public || ! $settings['enabled'] ) {
 			return array(
 				'output'           => $filtered_base,
 				'bot_sentry_block' => '',
 				'directive_count'  => 0,
 				'skipped_existing' => array(),
-				'blog_public_zero' => true,
+				'blog_public_zero' => '0' === $is_public,
 			);
 		}
 

@@ -48,15 +48,23 @@ final class Wbss_Login_Admin {
 		}
 	}
 
+	private static function wbss_current_password_valid( $fields, $user ) {
+		if ( ! isset( $fields['current'] ) || ! is_string( $fields['current'] ) ) {
+			return false;
+		}
+		$password = wp_unslash( $fields['current'] );
+		return '' !== $password && strlen( $password ) <= 4096 && wp_check_password( $password, $user->user_pass, $user->ID );
+	}
+
 	public static function wbss_save() {
 		if ( is_multisite() || ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! check_ajax_referer( 'wbss_login_settings', 'nonce', false ) || ! current_user_can( 'read' ) ) {
 			self::wbss_error( __( 'Access denied. Reload and try again.', 'webfydev-botsentry-security' ), 403 );
 		}
 		nocache_headers();
 		$user = wp_get_current_user();
-		$task = Wbss_Two_Factor::wbss_input( 'task' );
+		$task = Wbss_Two_Factor::wbss_input( $_POST, 'task' );
 		if ( 'refresh' === $task ) {
-			$panel = Wbss_Two_Factor::wbss_input( 'panel' );
+			$panel = Wbss_Two_Factor::wbss_input( $_POST, 'panel' );
 			if ( 'dashboard' === $panel && current_user_can( 'manage_options' ) ) {
 				ob_start();
 				self::wbss_templates();
@@ -64,7 +72,7 @@ final class Wbss_Login_Admin {
 				ob_start();
 				self::wbss_account();
 			} elseif ( 'sessions' === $panel ) {
-				$target = Wbss_Two_Factor::wbss_input( 'target' );
+				$target = Wbss_Two_Factor::wbss_input( $_POST, 'target' );
 				if ( ! preg_match( '/^[1-9][0-9]*$/D', $target ) || (string) (int) $target !== $target || ! current_user_can( 'edit_user', (int) $target ) || ( (int) $target !== (int) $user->ID && ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_users' ) ) ) ) {
 					self::wbss_error( '', 403 );
 				}
@@ -80,7 +88,7 @@ final class Wbss_Login_Admin {
 			wp_send_json_success( ob_get_clean() );
 		}
 		if ( 'sessions' === $task ) {
-			if ( ! Wbss_Login_Controls::wbss_revoke() ) {
+			if ( ! Wbss_Login_Controls::wbss_revoke( $_POST ) ) {
 				self::wbss_error( __( 'Could not revoke sessions. Reload and check your permissions.', 'webfydev-botsentry-security' ), 403 );
 			}
 		} elseif ( in_array( $task, array( 'policy', 'route', 'restore', 'brute-force', 'honeypot' ), true ) ) {
@@ -88,18 +96,25 @@ final class Wbss_Login_Admin {
 				self::wbss_error( '', 403 );
 			}
 			if ( in_array( $task, array( 'brute-force', 'honeypot' ), true ) ) {
-				$data = Wbss_Login_Controls::wbss_settings( $task );
+				$data = Wbss_Login_Controls::wbss_settings( $task, $_POST );
 				if ( false === $data ) {
 					self::wbss_error();
 				}
 				self::wbss_store( 'brute-force' === $task ? Wbss_Login_Guard::BRUTE : Wbss_Login_Guard::TRAP, $data );
 			} elseif ( 'policy' === $task ) {
-				self::wbss_policy( $user );
+				if ( isset( $_POST['roles'] ) && ! is_array( $_POST['roles'] ) ) {
+					self::wbss_error();
+				}
+				$roles = isset( $_POST['roles'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['roles'] ) ) : array();
+				if ( isset( $_POST['roles'] ) && $roles !== $_POST['roles'] ) {
+					self::wbss_error();
+				}
+				self::wbss_policy( $user, $roles, $_POST );
 			} elseif ( 'restore' === $task ) {
 				self::wbss_store( Wbss_Login_Route::OPTION, '' );
 			} else {
-				$slug = Wbss_Two_Factor::wbss_input( 'wbss_slug' );
-				if ( ! Wbss_Login_Route::wbss_supported() || ! Wbss_Login_Route::wbss_valid( $slug ) || ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( 'proof' ), 'wbss_route_' . $slug ) || '1' !== Wbss_Two_Factor::wbss_input( 'ack' ) ) {
+				$slug = Wbss_Two_Factor::wbss_input( $_POST, 'wbss_slug' );
+				if ( ! Wbss_Login_Route::wbss_supported() || ! Wbss_Login_Route::wbss_valid( $slug ) || ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( $_POST, 'proof' ), 'wbss_route_' . $slug ) || '1' !== Wbss_Two_Factor::wbss_input( $_POST, 'ack' ) ) {
 					self::wbss_error( __( 'Choose an unused login path and verify the recovery instructions.', 'webfydev-botsentry-security' ) );
 				}
 				self::wbss_store( Wbss_Login_Route::OPTION, $slug );
@@ -113,8 +128,7 @@ final class Wbss_Login_Admin {
 			if ( $count >= 5 ) {
 				self::wbss_error( __( 'Wait five minutes before trying again.', 'webfydev-botsentry-security' ), 429 );
 			}
-			$password = Wbss_Two_Factor::wbss_input( 'current' );
-			if ( '' === $password || ! wp_check_password( $password, $user->user_pass, $user->ID ) ) {
+			if ( ! self::wbss_current_password_valid( $_POST, $user ) ) {
 				set_transient( $limit, $count + 1, 300 );
 				self::wbss_error( __( 'Enter your current WordPress password.', 'webfydev-botsentry-security' ) );
 			}
@@ -122,7 +136,7 @@ final class Wbss_Login_Admin {
 			if ( 'disable' === $task && Wbss_Two_Factor::wbss_deadline( $user ) ) {
 				self::wbss_error( __( 'Your role requires two-factor authentication.', 'webfydev-botsentry-security' ) );
 			}
-			$result = 'begin' === $task ? Wbss_Two_Factor::wbss_begin( $user->ID ) : Wbss_Two_Factor::wbss_verify( $user->ID, Wbss_Two_Factor::wbss_input( 'code' ), $task );
+			$result = 'begin' === $task ? Wbss_Two_Factor::wbss_begin( $user->ID ) : Wbss_Two_Factor::wbss_verify( $user->ID, Wbss_Two_Factor::wbss_input( $_POST, 'code' ), $task );
 			if ( ! $result ) {
 				self::wbss_error( __( 'Check the code and try a fresh one. Setup expires after 10 minutes. After five failed attempts wait five minutes.', 'webfydev-botsentry-security' ) );
 			}
@@ -145,10 +159,9 @@ final class Wbss_Login_Admin {
 		wp_send_json_success( array( 'saved' => true ) );
 	}
 
-	private static function wbss_policy( $user ) {
-		$roles = isset( $_POST['roles'] ) ? wp_unslash( $_POST['roles'] ) : array();
-		$days  = Wbss_Two_Factor::wbss_input( 'days' );
-		if ( ! is_array( $roles ) || ! in_array( $days, array( '7', '14', '30' ), true ) || '1' !== Wbss_Two_Factor::wbss_input( 'policy_form' ) ) {
+	private static function wbss_policy( $user, $roles, $fields ) {
+		$days  = Wbss_Two_Factor::wbss_input( $fields, 'days' );
+		if ( ! is_array( $roles ) || ! in_array( $days, array( '7', '14', '30' ), true ) || '1' !== Wbss_Two_Factor::wbss_input( $fields, 'policy_form' ) ) {
 			self::wbss_error();
 		}
 		foreach ( $roles as $role ) {
@@ -157,7 +170,7 @@ final class Wbss_Login_Admin {
 			}
 		}
 		$factor = get_user_meta( $user->ID, Wbss_Two_Factor::META, true );
-		if ( $roles && ( empty( $factor['codes'] ) || ! Wbss_Two_Factor::wbss_available() || '1' !== Wbss_Two_Factor::wbss_input( 'ack' ) ) ) {
+		if ( $roles && ( empty( $factor['codes'] ) || ! Wbss_Two_Factor::wbss_available() || '1' !== Wbss_Two_Factor::wbss_input( $fields, 'ack' ) ) ) {
 			self::wbss_error( __( 'Enroll your own account first and confirm that you saved your recovery codes.', 'webfydev-botsentry-security' ) );
 		}
 		$old = get_option( Wbss_Two_Factor::POLICY, array() );
@@ -178,9 +191,14 @@ final class Wbss_Login_Admin {
 		$required = array_intersect( $user->roles, $policy['roles'] ?? array() );
 		?>
 		<section id="wbss-factor" class="bs-panel wbss-login-box">
-			<div class="bs-inline-title">
-				<h2><?php esc_html_e( 'Two-Factor Authentication', 'webfydev-botsentry-security' ); ?></h2>
-				<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
+			<div class="bs-crawler-intro">
+				<div>
+					<div class="bs-inline-title">
+						<h2><?php esc_html_e( 'Two-Factor Authentication', 'webfydev-botsentry-security' ); ?></h2>
+						<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
+					</div>
+					<p><?php esc_html_e( 'Protect your account with a second sign-in step using an authenticator app.', 'webfydev-botsentry-security' ); ?></p>
+				</div>
 				<span data-factor-state class="wbss-pill <?php echo $factor ? 'is-on' : ''; ?>"><?php echo esc_html( $factor ? __( 'Enabled', 'webfydev-botsentry-security' ) : __( 'Off', 'webfydev-botsentry-security' ) ); ?></span>
 			</div>
 			<?php if ( ! Wbss_Two_Factor::wbss_available() ) : ?>
@@ -189,29 +207,40 @@ final class Wbss_Login_Admin {
 			<?php if ( $factor || Wbss_Two_Factor::wbss_available() ) : ?>
 			<div data-wbss-controls>
 				<?php if ( $factor ) : ?>
-					<p><?php echo esc_html( sprintf( __( 'Authenticator connected. %d unused recovery codes.', 'webfydev-botsentry-security' ), count( $factor['codes'] ) ) ); ?></p>
+					<p><?php echo esc_html( __( 'Authenticator connected. Unused recovery codes:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( count( $factor['codes'] ) ) ); ?></p>
 					<?php if ( $required ) : ?>
 						<p class="wbss-note"><?php esc_html_e( 'Your role requires 2FA. You can replace recovery codes, but cannot disable 2FA.', 'webfydev-botsentry-security' ); ?></p>
 					<?php endif; ?>
 					<p><?php esc_html_e( 'Confirm your password and one unused code to make changes.', 'webfydev-botsentry-security' ); ?></p>
-				<?php else : ?>
-					<p><?php esc_html_e( 'Use a time-based authenticator app to protect your account. Enabling 2FA signs out your other sessions.', 'webfydev-botsentry-security' ); ?></p>
-					<p class="wbss-step" data-first><?php esc_html_e( 'Step 1 of 3 · Confirm your identity', 'webfydev-botsentry-security' ); ?></p>
 				<?php endif; ?>
-				<p><label><?php esc_html_e( 'Current WordPress password', 'webfydev-botsentry-security' ); ?><input type="password" autocomplete="current-password" data-current></label></p>
+				<div class="wbss-identity" <?php echo $factor ? '' : 'data-first'; ?>>
+					<?php if ( ! $factor ) : ?>
+						<div>
+							<span class="wbss-step"><?php esc_html_e( 'Step 1 of 3', 'webfydev-botsentry-security' ); ?></span>
+							<strong><?php esc_html_e( 'Confirm your identity', 'webfydev-botsentry-security' ); ?></strong>
+							<p><?php esc_html_e( 'Enabling 2FA signs you out of your other sessions.', 'webfydev-botsentry-security' ); ?></p>
+						</div>
+					<?php endif; ?>
+					<label><?php esc_html_e( 'Current WordPress password', 'webfydev-botsentry-security' ); ?><input type="password" autocomplete="current-password" data-current></label>
+				</div>
 				<?php if ( ! $factor ) : ?>
 					<div data-setup hidden>
-						<strong><?php esc_html_e( 'Step 2 of 3 · Connect your authenticator', 'webfydev-botsentry-security' ); ?></strong>
 						<div data-qr hidden>
 							<canvas role="img" aria-label="<?php esc_attr_e( 'Private authenticator setup QR code', 'webfydev-botsentry-security' ); ?>"></canvas>
-							<p><?php esc_html_e( 'Open your authenticator, add an account and scan this QR code. Keep it private.', 'webfydev-botsentry-security' ); ?></p>
 						</div>
-						<p><?php esc_html_e( 'Enter the six-digit code below within 10 minutes.', 'webfydev-botsentry-security' ); ?></p>
-						<details><summary><?php esc_html_e( 'Enter a setup key manually', 'webfydev-botsentry-security' ); ?></summary>
-						<p><?php esc_html_e( 'Use time-based codes (SHA-1, 6 digits, 30 seconds).', 'webfydev-botsentry-security' ); ?></p>
-						<code dir="ltr"></code><button type="button" class="button" data-wbss-copy="code"><?php esc_html_e( 'Copy setup key', 'webfydev-botsentry-security' ); ?></button>
-						</details>
+						<div>
+							<span class="wbss-step"><?php esc_html_e( 'Step 2 of 3', 'webfydev-botsentry-security' ); ?></span>
+							<strong><?php esc_html_e( 'Connect your authenticator', 'webfydev-botsentry-security' ); ?></strong>
+							<p class="wbss-scan-help"><?php esc_html_e( 'In your authenticator app, add an account and scan the QR code. Keep the QR code and setup key private.', 'webfydev-botsentry-security' ); ?></p>
+							<details>
+								<summary><?php esc_html_e( 'Enter a setup key manually', 'webfydev-botsentry-security' ); ?></summary>
+								<p><?php esc_html_e( 'Keep this key private. Use time-based codes (SHA-1, 6 digits, 30 seconds).', 'webfydev-botsentry-security' ); ?></p>
+								<code dir="ltr"></code>
+								<button type="button" class="button" data-wbss-copy="code"><?php esc_html_e( 'Copy setup key', 'webfydev-botsentry-security' ); ?></button>
+							</details>
+						</div>
 					</div>
+					<p class="wbss-verify-help"><?php esc_html_e( 'Enter the code from your app within 10 minutes to enable 2FA and sign out your other sessions.', 'webfydev-botsentry-security' ); ?></p>
 				<?php endif; ?>
 				<p data-code-row <?php echo $factor ? '' : 'hidden'; ?>><label><?php echo esc_html( $factor ? __( 'Authenticator or recovery code', 'webfydev-botsentry-security' ) : __( 'Six-digit authenticator code', 'webfydev-botsentry-security' ) ); ?><input type="text" maxlength="<?php echo $factor ? '20' : '6'; ?>" inputmode="<?php echo $factor ? 'text' : 'numeric'; ?>" autocomplete="one-time-code" spellcheck="false" data-code></label></p>
 				<div class="wbss-actions">

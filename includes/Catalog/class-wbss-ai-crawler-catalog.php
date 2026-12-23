@@ -349,7 +349,7 @@ class Wbss_Ai_Crawler_Catalog {
 				'default_action' => 'allow',
 				'verification'   => 'community',
 				'reviewed'       => '2026-12-15',
-				'source_notes'   => 'Cloudflare lists DuckAssistBot as an AI Assistant example: https://developers.cloudflare.com/bots/concepts/bot/verified-bots/. Verify its current User-Agent against provider documentation before blocking.',
+				'source_notes'   => 'Cloudflare Verified Bots documentation lists DuckAssistBot as an AI Assistant example. Verify its current User-Agent against provider documentation before blocking.',
 			),
 			array(
 				'id'             => 'diffbot',

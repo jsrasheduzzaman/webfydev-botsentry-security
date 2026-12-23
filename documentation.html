@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotSentry Security Free — User guide | Webfydev</title>
+<meta name="description" content="Set up Webfydev BotSentry Security Free in WordPress. Learn how to manage crawlers, protect sign-ins, review traffic and recover access.">
+<style>
+:root{--ink:#192e4b;--blue:#245cc4;--muted:#52657c;--line:#dce5f0;--soft:#f6f9fd;--head:68px;--side:290px}
+*{box-sizing:border-box}body{margin:0;background:var(--soft);font:16px/1.65 system-ui,sans-serif;color:var(--muted)}a{color:var(--blue);text-underline-offset:3px}a:hover{text-decoration-thickness:2px}:focus-visible{outline:3px solid #5397fc;outline-offset:3px}button,input{font:inherit;color:var(--ink);background:white;border:1px solid var(--line);border-radius:8px;padding:9px 13px;font-size:14px}button{cursor:pointer;font-weight:600}button:hover{background:var(--soft)}.skip{position:fixed;top:-80px;background:white;padding:10px;z-index:5}.skip:focus{top:0}
+header{position:sticky;top:0;background:white;border-bottom:1px solid var(--line);z-index:3}.bar,.layout{display:flex;width:100%;max-width:1300px;margin:0 auto}.bar{align-items:center;height:calc(var(--head) - 1px);padding:0 24px;gap:16px}.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);font-size:19px;font-weight:750;letter-spacing:-.5px;margin-right:auto}.brand svg{width:36px;height:40px}.brand span{color:var(--blue)}.edition{color:#176545;background:#e7f7ef;border-radius:25px;padding:4px 12px;font-weight:650;font-size:13px}.menu{display:none}
+nav{position:sticky;top:var(--head);height:calc(100vh - var(--head));overflow:auto;background:white;border-inline:1px solid var(--line);padding:28px 18px;flex:0 0 var(--side);font-size:14px}nav input{width:100%;padding:11px 12px;background:var(--soft)}nav a{display:flex;align-items:center;padding:9px 10px;border-radius:8px;color:var(--muted);text-decoration:none;gap:12px;font-weight:550}nav a:hover,nav a[aria-current]{background:#edf4ff;color:var(--blue)}nav a span{font-size:12px;font-variant-numeric:tabular-nums}nav b,.overline{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:750}nav b{margin:21px 10px 6px}nav p{font-size:13px;margin:8px}.layout{align-items:flex-start;min-height:100vh}main{min-width:0;flex:1;padding:36px 30px 64px;overflow-wrap:anywhere}section,.hero{background:white;border:1px solid var(--line);border-radius:16px;padding:32px 36px;margin-bottom:24px;box-shadow:0 4px 18px #192e4b08;scroll-margin-top:calc(var(--head) + 16px)}.hero{background:radial-gradient(ellipse at top right,#285bac,transparent 65%),var(--ink);color:#e4edff;border:0;padding-block:40px}.hero .overline{color:#bcd7ff}.hero p{max-width:60ch}.hero a{color:white;font-weight:600}.hero a:first-of-type{display:inline-block;background:white;color:var(--blue);padding:9px 16px;margin:8px 18px 0 0;border-radius:8px;text-decoration:none}
+h1,h2,h3,strong,summary,dt{color:var(--ink)}h1,h2,h3{line-height:1.22;letter-spacing:-.025em}h1{font-size:clamp(30px,4vw,44px);margin:12px 0;color:white}h2{font-size:clamp(23px,3vw,29px);margin:6px 0 12px}h3{font-size:18px;margin:22px 0 6px}p,ul,ol,dl{margin:8px 0 14px}li+li{margin-top:7px}ol,ul{padding-left:23px}li::marker,.overline{color:var(--blue);font-weight:700}dt{font-weight:700}dd{margin:3px 0 14px}section>:last-child,details>:last-child{margin-bottom:0}.note,.warn{padding:14px 18px;background:#eff5ff;border-radius:10px;margin-top:20px;font-size:15px;color:#284b7d}.warn{background:#fff6e3;color:#734808}code{font: .92em ui-monospace,monospace;background:#eaf0fa;color:var(--ink);padding:2px 5px;border-radius:4px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}.cards a{padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--soft);text-decoration:none;font-size:14px}.cards a:hover{border-color:var(--blue)}.cards strong{display:block;font-size:16px;margin-bottom:4px}details{padding:15px 0;border-top:1px solid var(--line)}summary{font-weight:650;cursor:pointer}footer{font-size:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}[hidden]{display:none!important}
+@media(max-width:1080px){section,.hero{padding:26px 24px}main{padding-inline:24px}}
+@media(max-width:900px){.layout{display:block}main{padding:28px 22px 56px}nav{position:static;height:auto}.js nav{display:none;position:fixed;inset:var(--head) 0 auto;max-height:calc(100dvh - var(--head));box-shadow:0 14px 30px #192e4b2b;z-index:2}.js nav.open,.js .menu{display:block}.print{display:none}}
+@media(max-width:640px){.bar{padding:0 14px;gap:8px}.brand{font-size:17px;gap:6px}.brand svg{width:28px}.brand span,.edition{display:none}main{padding:22px 16px 44px}section,.hero{padding:22px 18px;border-radius:12px}.cards{grid-template-columns:1fr}body{font-size:15px}}
+@media(max-width:400px){main{padding-inline:12px}section,.hero{padding:19px 15px}.brand{font-size:16px}.bar{padding-inline:10px}}
+@media print{header,nav,.js nav.open,.hero a,footer,.skip{display:none}.layout,main{display:block;padding:0}body,.hero,h1,.hero .overline{color:#192e4b;background:white}body{font-size:11pt}section,.hero{box-shadow:none;border:none;padding:0;margin:18px 0}h2,h3,summary{break-after:avoid}.cards,.note,.warn,li{break-inside:avoid}}
+</style>
+</head>
+<body id="top">
+<a href="#guide" class="skip">Skip to guide</a>
+<header><div class="bar">
+<a class="brand" href="#top"><svg viewBox="0 0 40 44" aria-hidden="true"><path fill="#245cc4" d="M20 1 38 8v12q0 14-18 23Q2 34 2 20V8Z"/><path fill="none" stroke="white" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="m12 21 6 6 11-13"/></svg><span>Webfydev</span> BotSentry Security</a>
+<span class="edition">Free · 1.0.0</span><button class="print" hidden>Print guide</button><button class="menu" aria-controls="topics" aria-expanded="false">Topics</button>
+</div></header>
+<div class="layout">
+<nav id="topics" aria-label="Guide topics">
+<input id="search" type="search" placeholder="Search the guide…" aria-label="Search the guide" hidden>
+<p id="matches" role="status" hidden></p>
+<b>Getting started</b>
+<a href="#start"><span>01</span>Installation &amp; setup</a>
+<a href="#overview"><span>02</span>Overview</a>
+<b>Protection</b>
+<a href="#crawlers"><span>03</span>Crawler Management</a>
+<a href="#robots"><span>04</span>robots.txt</a>
+<a href="#firewall"><span>05</span>Firewall</a>
+<a href="#login"><span>06</span>Login Security</a>
+<a href="#traffic"><span>07</span>Traffic Control</a>
+<a href="#scan"><span>08</span>Malware Scanner</a>
+<a href="#hardening"><span>09</span>WordPress Hardening</a>
+<b>Monitoring &amp; settings</b>
+<a href="#activity"><span>10</span>Activity &amp; CSV</a>
+<a href="#settings"><span>11</span>Settings &amp; privacy</a>
+<a href="#help"><span>12</span>Recovery &amp; FAQ</a>
+</nav>
+<main id="guide">
+<div class="hero"><span class="overline">Free user guide &nbsp; / &nbsp; Version 1.0.0</span>
+<h1>BotSentry Security</h1>
+<p>See which bots visit your WordPress site, decide what to block and protect your sign-in. Start with monitoring so you can check the impact before turning visitors away.</p>
+<a href="#start">Set up BotSentry →</a><a href="#help">Trouble signing in?</a></div>
+<section id="start"><span class="overline">01 · Getting started</span><h2>Install and check your first rule</h2>
+<p>Use an administrator account on a backed-up site. BotSentry Free requires WordPress 6.2 or later and PHP 7.4 or later. Use a maintained PHP release, HTTPS and a browser with JavaScript enabled.</p>
+<ol><li>Go to <strong>Plugins → Add New Plugin → Upload Plugin</strong>. Select the ZIP, choose <strong>Install Now</strong>, then <strong>Activate</strong>.</li>
+<li>Open <strong>BotSentry → Settings → Privacy &amp; Logs</strong>. Logging starts enabled with masked IPs. Choose retention before collecting production traffic.</li>
+<li>Under <strong>Crawler Management</strong>, review the existing policies. Pick one crawler to observe, select <strong>Monitor</strong> and save. Review the saved status.</li>
+<li>After a match occurs, open <strong>Activity</strong>. Filter by crawler name and check the outcome. An empty list can simply mean that no matching requests reached WordPress during the retention window.</li></ol>
+<div class="cards"><a href="#login"><strong>Secure my sign-in</strong>Set up an authenticator →</a><a href="#traffic"><strong>Slow down repeated requests</strong>Choose an IP limit →</a><a href="#activity"><strong>Investigate a blocked visit</strong>Find the matching rule →</a><a href="#scan"><strong>Check a changed file</strong>Run a manual scan →</a></div></section>
+<section id="overview"><span class="overline">02 · BotSentry → Overview</span><h2>Read the dashboard</h2>
+<p>Use Overview to spot a change in traffic. Choose a chart period, then compare checked requests and blocks. Follow a recent block into <a href="#activity">Activity</a> to understand the individual decision.</p>
+<ul><li><strong>Requests are not unique people.</strong> One browser or bot can make many requests. Pages served entirely by a cache may never reach WordPress.</li><li><strong>Estimated bandwidth saved</strong> assumes about 350 KB per blocked request. It is not your hosting bill.</li><li><strong>Demo preview</strong> shows examples, not your site's events. Exit the preview before evaluating changes.</li></ul>
+<p class="note">A 30-day chart cannot recover data deleted under a 7-day retention policy. Increasing retention only affects what can be kept going forward.</p></section>
+<section id="crawlers"><span class="overline">03 · BotSentry → Crawler Management</span><h2>Choose which crawlers to allow</h2>
+<p>Use <strong>AI Crawler Rules</strong> for AI providers and <strong>Search Engine Rules</strong> for indexing and SEO tools. Review the provider and its listed User-Agents before saving a policy. A matching name is not proof of identity.</p>
+<dl><dt>Allow</dt><dd>This rule permits the match. Independent controls such as the firewall may still apply.</dd><dt>Monitor</dt><dd>Observe matches without blocking them under this rule. Keep logging on if you want to see the results.</dd><dt>Block</dt><dd>Eligible matches receive HTTP 403. Check Activity and return to Monitor if legitimate visits are affected.</dd></dl>
+<h3>When a crawler is not listed</h3><p>Open <strong>Custom User-Agent</strong>, give the rule a descriptive name and select <strong>Exact</strong> for a complete User-Agent or <strong>Contains</strong> for a distinctive part. For example, a vendor's <code>ExampleReader/2.1</code> could be matched with <code>ExampleReader</code> across versions. Start in Monitor.</p>
+<p class="warn">Broad matches can affect real browsers. Avoid generic words. Review search traffic before changing crawler policies; some core search crawlers have built-in protections.</p></section>
+<section id="robots"><span class="overline">04 · Crawler Management → robots.txt</span><h2>Publish crawler instructions</h2>
+<p>Use robots.txt to tell cooperative crawlers what they may fetch. It does not protect private pages. A bot can ignore it; a blocking rule is a separate decision.</p>
+<ol><li>Set your crawler policies first. Turn on <strong>Enable robots.txt integration</strong> in the form.</li><li>Select AI crawlers, search engines or custom agents. Monitor policies do not add directives. Enable <strong>Explicit Allow directives</strong> only if you want allowed agents listed too.</li><li>Choose <strong>Refresh preview</strong>. Check the generated groups before saving. Preview does not change the published file.</li><li>Save, then choose <strong>View live robots.txt</strong>. Confirm the intended groups appear once.</li></ol>
+<p class="note"><strong>Preview differs from the live file?</strong> Check for a physical robots.txt file, a cached response or another plugin's directives. Existing agent groups are skipped. BotSentry also skips additions when WordPress discourages search engines.</p></section>
+<section id="firewall"><span class="overline">05 · BotSentry → Firewall</span><h2>Review suspicious requests</h2>
+<p>The Basic Firewall starts off. Enable it with checks in <strong>Monitor</strong>, save and test your normal pages, forms and checkout. Review recent matches before switching individual checks to <strong>Block</strong>.</p>
+<dl><dt>Unexpected methods</dt><dd>Flags uncommon request methods that most public pages do not need.</dd><dt>Malformed URLs</dt><dd>Flags broken encoding or unexpected control characters.</dd><dt>Sensitive paths</dt><dd>Flags requests for private configuration files or paths outside the expected directory.</dd><dt>Suspicious query content</dt><dd>Looks for selected script and database patterns in URL parameters. Legitimate technical searches can also match.</dd></dl>
+<p class="note">The firewall inspects the method and first 8 KiB of eligible request URLs, not the request body. It is not network-level DDoS protection. If a valid page returns 403, check the matching rule before relaxing unrelated protections.</p></section>
+<section id="login"><span class="overline">06 · BotSentry → Login Security</span><h2>Protect sign-ins without losing access</h2>
+<p>Login Security is for single-site installations. Confirm that you can contact your host or access the server. Test compatibility with existing login, membership and single sign-on plugins first.</p>
+<h3>Two-Factor Authentication</h3>
+<ol><li>Use HTTPS. Enter your current WordPress password and choose <strong>Set up 2FA</strong>. New enrollment needs PHP Sodium.</li><li>In your authenticator app, add an account and scan the locally generated QR code. If needed, expand manual entry and use a time-based key with SHA-1, six digits and a 30-second period. Never share the QR image or key.</li><li>Enter the current six-digit code within ten minutes and select <strong>Verify and enable 2FA</strong>. This signs out your other sessions.</li><li>Save the eight one-use recovery codes offline before confirming. Wait for a fresh code and test in a private window. Replacing recovery codes invalidates the previous set.</li></ol>
+<p><strong>Require 2FA by role:</strong> enroll yourself first. Tell affected users how to enroll from their WordPress profile. Select roles and a grace period of 7, 14 or 30 days. Existing deadlines are not extended when you change the duration. Clearing a role requirement does not remove personal enrollment.</p>
+<h3>Custom Login URL</h3><p>Use this to reduce visits to the default login page, not as a substitute for 2FA. Your WordPress and Site addresses must match and pretty permalinks must be active. Choose an unused slug such as <code>team-entry</code>, exclude the route from caches, save and bookmark the new address. Test login, logout and password reset before closing your administrator session.</p>
+<h3>Brute Force Protection</h3><p>Temporary IP cooldowns slow repeated failed passwords. The starting settings are five failures in ten minutes and a fifteen-minute cooldown. Check proxy settings first: several users can share one address. Saving these settings clears current cooldowns.</p>
+<h3>Login Honeypot</h3><p>Monitor submissions that fill a hidden field. A match is a signal, not proof of automation, and does not block login. Generic password errors are a separate setting.</p>
+<h3>Session Management</h3><p>Compare devices and sign-in details. End an unfamiliar session individually. Use the option for other sessions only when you intend to sign out those devices. If a session is unexpected, change your password and review account access.</p>
+<p class="warn">Keep recovery codes available before changing WordPress authentication salts. Salt changes can invalidate stored authenticator keys. See <a href="#help">recovery steps</a>.</p></section>
+<section id="traffic"><span class="overline">07 · BotSentry → Traffic Control</span><h2>Limit repeated requests</h2>
+<p>Use rate limiting for bursts from a single address. It counts eligible requests, not page views. A shared office or mobile network can appear as one visitor.</p>
+<ol><li>Check <a href="#settings">trusted proxies</a> first. If all visitors appear to use the same address, do not enforce limits yet.</li><li>Enable Rate Limiting in <strong>Monitor</strong>. Try Relaxed (300 requests per minute) on a busy site or Recommended (120 per minute) as a starting point.</li><li>Review Activity over a normal peak period. Adjust the custom window and request count if legitimate users reach the threshold.</li><li>Choose <strong>Enforce</strong> only when ready. Excess requests return HTTP 429. Switch back to Monitor if normal visits are affected.</li></ol>
+<h3>IP rules</h3><p>Add individual IPv4 or IPv6 addresses to the appropriate list. The allow list takes priority over the block list and bypasses rate limits and the Basic Firewall. Use it sparingly. Remove temporary exceptions after testing.</p></section>
+<section id="scan"><span class="overline">08 · BotSentry → Malware Scanner</span><h2>Investigate file changes</h2>
+<p>Start a manual scan during a quiet period. Keep the tab open while WordPress processes batches. Review the final status, skipped files and core verification separately.</p>
+<ol><li>Open a finding and note the path and reason. A modified file can reflect a legitimate customization or an interrupted update.</li><li>Compare it with a trusted copy of the same version. Back up the site before replacing anything. If you suspect a compromise, ask your host for incident support.</li><li>Ignore only findings you have verified. After repairs, scan again. The scanner does not delete or repair files.</li></ol>
+<p class="note">For core comparisons, BotSentry requests checksums from WordPress.org with the WordPress version and locale, caching successful results for 12 hours. File contents stay local. If checksums are unavailable, check outbound HTTPS access to <code>api.wordpress.org</code> and retry. A clean report does not rule out compromise.</p></section>
+<section id="hardening"><span class="overline">09 · BotSentry → WordPress Hardening</span><h2>Turn off capabilities you do not use</h2>
+<p>Change one control at a time. Test front-end pages and publishing after each save so you can reverse the last change if needed.</p>
+<dl><dt>XML-RPC &amp; Pingbacks</dt><dd>Restrict remote publishing methods only if mobile apps and integrations do not need them. Disable pingbacks separately if you do not use link notifications. This also stops outgoing trackbacks.</dd><dt>Security headers</dt><dd>Review existing headers first. Coordinate with your host or CDN to avoid conflicting policies. Check embedded pages and media after saving.</dd><dt>File editor</dt><dd>Disable editing theme and plugin files in the dashboard when you deploy changes elsewhere. This does not prevent filesystem changes. A restriction in WordPress configuration must be managed there.</dd></dl></section>
+<section id="activity"><span class="overline">10 · BotSentry → Activity</span><h2>Find out why a visit failed</h2>
+<ol><li>Ask for the time and affected page, not passwords or login codes. Choose a time range that covers the incident.</li><li>Filter by outcome and category. Narrow by provider or rule and use pagination for older results. Compare the method, path and time rather than relying on a masked IP alone.</li><li>For a 403, review the matching block rule. For a 429, check Traffic Control. Retest after changing just that control.</li><li>Export filtered results as CSV if you need a record. Treat request data as untrusted text when importing a spreadsheet. Restrict access and delete the export when no longer needed.</li></ol>
+<p class="warn"><strong>Clear all activity</strong> removes both detailed events and daily Overview totals, not just the filtered rows. Export what you need first.</p></section>
+<section id="settings"><span class="overline">11 · BotSentry → Settings</span><h2>Choose what to collect and keep</h2>
+<h3>General</h3><p>These are saved preferences, not a global enforcement switch. Change the individual modules to stop blocking. Run the compatibility check before enabling features that depend on the server environment.</p>
+<h3>Privacy &amp; Logs</h3><p>Keep masked IPs unless you need another mode. Hashed addresses can still link events; full addresses can identify visitors. Review your privacy notice and restrict access to exported data. Changes affect future events, not existing rows.</p>
+<p>Choose 1 or 24 hours for detailed events and 7 or 30 days for daily totals. Expired details disappear from results before scheduled cleanup finishes. Disabling logging stops new reports, not security rules or their counters.</p>
+<h3>Advanced: trusted proxies</h3><p>Leave this off for direct traffic. Behind a proxy, ask your host which header it overwrites and which addresses connect directly to WordPress. Select that header and enter only those addresses, one per line. Verify with two different networks before enforcing IP rules.</p>
+<h3>Export, import and reset</h3><p>Export settings before a change. Use only trusted BotSentry JSON files up to 256 KB. Test on staging and review the resulting controls before using them on another site. A settings file is not a backup of accounts, recovery codes or event history. Check the scope before confirming a reset.</p></section>
+<section id="help"><span class="overline">12 · Troubleshooting</span><h2>Recover access and resolve common problems</h2>
+<details open><summary>My authenticator is unavailable or codes fail</summary><p>Check automatic time on your device and try a fresh code. Use an unused recovery code if necessary. After signing in, replace the lost authenticator and store new recovery codes offline. If you have no codes, contact another authorized administrator or your host to verify your identity and restore access.</p></details>
+<details><summary>The login page returns 404 or I am locked out</summary><p>Use the bookmarked custom URL. A logged-out visit to wp-admin can intentionally return 404. For a cooldown, wait until it expires or use another active administrator session to reset it.</p><p>If no administrator can sign in, ask your host to temporarily deactivate BotSentry. This suspends protection. Use the default WordPress login, keep your session open and arrange a controlled reactivation. Saved restrictions can return. Correct them and test in another window before ending your session.</p></details>
+<details><summary>The dashboard or Activity is empty</summary><p>Check JavaScript, sign in again and reload. Clear filters and check retention and logging. If requests fail, ask your host to check access to WordPress admin AJAX. A CDN or host may handle a request before BotSentry sees it.</p></details>
+<details><summary>How do I remove BotSentry?</summary><p>Export needed records and take a full backup first. Deactivate to pause protection while retaining data. Deleting through WordPress runs uninstall cleanup, including local plugin tables and single-site enrollment data. Review any remaining server and cache settings separately.</p></details></section>
+<footer>Webfydev · BotSentry Security Free 1.0.0<a href="#top">Back to top ↑</a></footer>
+</main></div>
+<script>
+(() => {
+ const nav=document.querySelector('nav'), menu=document.querySelector('.menu'), search=document.querySelector('#search'), status=document.querySelector('#matches'), printButton=document.querySelector('.print');
+ const links=[...nav.querySelectorAll('a')], sections=links.map(link=>document.querySelector(link.hash));
+ const toggle=open=>{nav.classList.toggle('open',open);menu.setAttribute('aria-expanded',String(open));if(open)search.focus()};
+ menu.onclick=()=>toggle(!nav.classList.contains('open'));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nav.classList.contains('open')){toggle(false);menu.focus()}});
+ links.forEach((link,i)=>{sections[i].tabIndex=-1;link.onclick=()=>{toggle(false);sections[i].focus({preventScroll:true})}});
+ search.oninput=()=>{
+  const term=search.value.trim().toLowerCase();let count=0;
+  links.forEach((link,i)=>{link.hidden=!(link.textContent+' '+sections[i].textContent).toLowerCase().includes(term);if(!link.hidden)count++});
+  nav.querySelectorAll('b').forEach(label=>label.hidden=!!term);
+  status.hidden=!term;status.textContent=count?`${count} matching ${count===1?'topic':'topics'}`:'No matches. Try a shorter phrase.';
+ };
+ function mark(){let current=-1;sections.forEach((section,i)=>{if(section.getBoundingClientRect().top<=100)current=i});if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)current=links.length-1;links.forEach((link,i)=>{if(i===current)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current')})}
+ window.addEventListener('scroll',mark,{passive:true});mark();
+ let closed=[];window.onbeforeprint=()=>{closed=[...document.querySelectorAll('details:not([open])')];closed.forEach(item=>item.open=true)};window.onafterprint=()=>closed.forEach(item=>item.open=false);
+ printButton.onclick=()=>window.print();printButton.hidden=search.hidden=false;document.documentElement.classList.add('js');
+})();
+</script>
+</body></html>

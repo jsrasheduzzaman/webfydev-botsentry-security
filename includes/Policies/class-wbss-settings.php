@@ -53,8 +53,8 @@ class Wbss_Settings {
 
 	public static function get_event_retention_options() {
 		return array(
-			1   => __( '1 hour — minimal footprint', 'webfydev-botsentry-security' ),
-			24  => __( '24 hours — Free edition limit', 'webfydev-botsentry-security' ),
+			1  => __( '1 hour — minimal footprint', 'webfydev-botsentry-security' ),
+			24 => __( '24 hours — Free edition limit', 'webfydev-botsentry-security' ),
 		);
 	}
 
@@ -294,7 +294,7 @@ class Wbss_Settings {
 		}
 
 		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
-			$binary = @inet_pton( $ip );
+			$binary = inet_pton( $ip );
 			if ( false !== $binary ) {
 				$ip = inet_ntop( $binary );
 			}
@@ -303,9 +303,34 @@ class Wbss_Settings {
 		return is_string( $ip ) ? $ip : '';
 	}
 
+	public static function wbss_request_path( $server, $allow_query = true ) {
+		if ( ! isset( $server['REQUEST_URI'] ) || ! is_string( $server['REQUEST_URI'] ) ) {
+			return '';
+		}
+		$parts = explode( '?', wp_unslash( $server['REQUEST_URI'] ), 2 );
+		if ( ! $allow_query && isset( $parts[1] ) ) {
+			return '';
+		}
+		$path = $parts[0];
+		if ( 0 !== strpos( $path, '/' ) || 0 === strpos( $path, '//' ) || preg_match( '/[\x00-\x20\x7f#]|%(?![a-f0-9]{2})/i', $path ) || false !== strpos( $path, '\\' ) ) {
+			return '';
+		}
+		return $path;
+	}
+
+	public static function wbss_sanitized_server() {
+		$server = array();
+		foreach ( array( 'REQUEST_METHOD', 'REQUEST_URI', 'SCRIPT_NAME', 'HTTP_USER_AGENT' ) as $key ) {
+			if ( isset( $_SERVER[ $key ] ) && is_string( $_SERVER[ $key ] ) ) {
+				$server[ $key ] = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
+			}
+		}
+		return $server;
+	}
+
 	public static function resolve_client_ip() {
 		$remote_addr = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] )
-			? self::normalize_ip( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
+			? self::normalize_ip( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) )
 			: '';
 
 		if ( '' === $remote_addr ) {
@@ -356,7 +381,7 @@ class Wbss_Settings {
 		$clean     = array();
 		if ( is_array( $context ) ) {
 			foreach ( $context as $k => $v ) {
-				$lower = strtolower( (string) $k );
+				$lower  = strtolower( (string) $k );
 				$redact = false;
 				foreach ( $sensitive as $needle ) {
 					if ( false !== strpos( $lower, $needle ) ) {
@@ -368,6 +393,6 @@ class Wbss_Settings {
 			}
 		}
 
-		error_log( '[BotSentry Debug] ' . sanitize_text_field( (string) $event ) . ' ' . wp_json_encode( $clean ) );
+		do_action( 'wbss_debug_event', sanitize_text_field( (string) $event ), $clean );
 	}
 }

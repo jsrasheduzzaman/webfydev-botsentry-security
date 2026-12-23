@@ -50,7 +50,18 @@ class Wbss_Traffic_Control_Admin {
 			$this->send_forbidden_error( __( 'You do not have permission to manage rate limiting.', 'webfydev-botsentry-security' ) );
 		}
 
-		$input    = isset( $_POST['wbss_rate_limiting_settings'] ) && is_array( $_POST['wbss_rate_limiting_settings'] ) ? wp_unslash( $_POST['wbss_rate_limiting_settings'] ) : array();
+		$input = isset( $_POST['wbss_rate_limiting_settings'] ) && is_array( $_POST['wbss_rate_limiting_settings'] )
+			? array_map( 'sanitize_text_field', wp_unslash( $_POST['wbss_rate_limiting_settings'] ) )
+			: array();
+		if ( ! isset( $input['enabled'], $input['mode'], $input['preset'], $input['window_seconds'], $input['max_requests'] )
+			|| $input !== $_POST['wbss_rate_limiting_settings']
+			|| ! in_array( $input['enabled'], array( '0', '1' ), true )
+			|| ! in_array( $input['mode'], Wbss_Rate_Limiting_Settings::get_modes(), true )
+			|| ( 'custom' !== $input['preset'] && ! isset( Wbss_Rate_Limiting_Settings::get_presets()[ $input['preset'] ] ) )
+			|| ! preg_match( '/^[0-9]{1,6}$/D', $input['max_requests'] )
+			|| ! preg_match( '/^[0-9]{1,4}$/D', $input['window_seconds'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid rate limiting settings.', 'webfydev-botsentry-security' ) ), 400 );
+		}
 		$settings = Wbss_Rate_Limiting_Settings::sanitize_settings( $input );
 		$saved    = Wbss_Rate_Limiting_Settings::save_settings( $settings );
 
@@ -150,8 +161,6 @@ class Wbss_Traffic_Control_Admin {
 			'recommended' => __( 'Recommended', 'webfydev-botsentry-security' ),
 			'custom'      => __( 'Custom', 'webfydev-botsentry-security' ),
 		);
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -162,7 +171,7 @@ class Wbss_Traffic_Control_Admin {
 					</div>
 					<p><?php esc_html_e( 'Monitor requests from each IP address or return HTTP 429 when the limit is exceeded.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-rate-limiting-badge"><?php echo $this->render_rate_limiting_badge( $settings ); ?></span>
+				<span id="wbss-rate-limiting-badge"><?php echo wp_kses_post( $this->render_rate_limiting_badge( $settings ) ); ?></span>
 			</div>
 
 			<div class="bs-info-note">
@@ -195,7 +204,7 @@ class Wbss_Traffic_Control_Admin {
 							<label class="wbss-rate-option">
 								<input type="radio" name="wbss_rate_limiting_settings[preset]" value="<?php echo esc_attr( $key ); ?>" <?php checked( $settings['preset'], $key ); ?>>
 								<span><strong><?php echo esc_html( $label ); ?></strong>
-									<small><?php echo 'custom' === $key ? esc_html__( 'Set your own limit and time window', 'webfydev-botsentry-security' ) : esc_html( sprintf( __( '%1$s requests per %2$s seconds', 'webfydev-botsentry-security' ), number_format_i18n( $presets[ $key ]['max_requests'] ), number_format_i18n( $presets[ $key ]['window_seconds'] ) ) ); ?></small>
+									<small><?php echo 'custom' === $key ? esc_html__( 'Set your own limit and time window', 'webfydev-botsentry-security' ) : esc_html( __( 'Requests:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $presets[ $key ]['max_requests'] ) . ' · ' . __( 'Window (seconds):', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $presets[ $key ]['window_seconds'] ) ); ?></small>
 								</span>
 							</label>
 						<?php endforeach; ?>
@@ -222,14 +231,11 @@ class Wbss_Traffic_Control_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_ip_management_fragment() {
 		$allow_rules = Wbss_Ip_Rules::get_rules( 'allow' );
 		$block_rules = Wbss_Ip_Rules::get_rules( 'block' );
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -307,7 +313,6 @@ class Wbss_Traffic_Control_Admin {
 			</div>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_ip_rule_rows( $rules, $type ) {
@@ -387,14 +392,20 @@ class Wbss_Traffic_Control_Admin {
 
 	private function send_nonce_error() {
 		wp_send_json_error(
-			array( 'code' => 'invalid_nonce', 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
+			array(
+				'code'    => 'invalid_nonce',
+				'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ),
+			),
 			403
 		);
 	}
 
 	private function send_forbidden_error( $message ) {
 		wp_send_json_error(
-			array( 'code' => 'forbidden', 'message' => $message ),
+			array(
+				'code'    => 'forbidden',
+				'message' => $message,
+			),
 			403
 		);
 	}

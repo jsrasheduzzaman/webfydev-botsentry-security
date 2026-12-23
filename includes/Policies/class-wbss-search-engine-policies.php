@@ -5,9 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Wbss_Search_Engine_Policies {
 
-	const OPTION = 'wbss_search_engine_policies';
+	const OPTION                   = 'wbss_search_engine_policies';
 	const ENABLED_PROVIDERS_OPTION = 'wbss_search_engine_providers_enabled';
-	const ENABLED_OPTION = 'wbss_search_engine_rules_enabled';
+	const ENABLED_OPTION           = 'wbss_search_engine_rules_enabled';
 
 	public static function get_actions() {
 		return array( 'allow', 'monitor', 'block' );
@@ -143,7 +143,7 @@ class Wbss_Search_Engine_Policies {
 			return true;
 		}
 
-		return $clean === self::sanitize_policies( get_option( self::OPTION, array() ) );
+		return self::sanitize_policies( get_option( self::OPTION, array() ) ) === $clean;
 	}
 
 	public static function reset_defaults() {

@@ -73,7 +73,7 @@ class Wbss_Settings_Admin {
 			$saved = Wbss_Settings::save_privacy_settings(
 				array(
 					'logging_enabled'          => isset( $_POST['logging_enabled'] ) ? absint( $_POST['logging_enabled'] ) : 0,
-					'event_retention_hours'   => isset( $_POST['event_retention_hours'] ) ? absint( $_POST['event_retention_hours'] ) : 0,
+					'event_retention_hours'    => isset( $_POST['event_retention_hours'] ) ? absint( $_POST['event_retention_hours'] ) : 0,
 					'aggregate_retention_days' => isset( $_POST['aggregate_retention_days'] ) ? absint( $_POST['aggregate_retention_days'] ) : 0,
 					'ip_storage'               => isset( $_POST['ip_storage'] ) && is_string( $_POST['ip_storage'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_storage'] ) ) : 'hash',
 				)
@@ -81,8 +81,8 @@ class Wbss_Settings_Admin {
 
 			wp_send_json_success(
 				array(
-					'message'             => __( 'Privacy & Logs settings saved.', 'webfydev-botsentry-security' ),
-					'settings'            => $saved,
+					'message'            => __( 'Privacy & Logs settings saved.', 'webfydev-botsentry-security' ),
+					'settings'           => $saved,
 					'privacy_badge_html' => $this->render_privacy_badge( $saved ),
 				)
 			);
@@ -116,47 +116,47 @@ class Wbss_Settings_Admin {
 		);
 	}
 	public function ajax_reset_settings() {
-	if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
-	$this->send_nonce_error();
-	}
+		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+			$this->send_nonce_error();
+		}
 
-	if ( ! current_user_can( 'manage_options' ) ) {
-	$this->send_forbidden_error();
-	}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->send_forbidden_error();
+		}
 
-	$scope = isset( $_POST['scope'] ) && is_string( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '';
+		$scope = isset( $_POST['scope'] ) && is_string( $_POST['scope'] ) ? sanitize_key( wp_unslash( $_POST['scope'] ) ) : '';
 
-	if ( 'general' === $scope ) {
-	Wbss_Settings::reset_general();
-	} elseif ( 'privacy' === $scope ) {
-	Wbss_Settings::reset_privacy();
-	} elseif ( 'advanced' === $scope ) {
-	Wbss_Settings::reset_advanced();
-	} elseif ( 'all' === $scope ) {
-	Wbss_Settings::reset_all();
-	} else {
-	wp_send_json_error(
-	array(
-	'code'    => 'invalid_scope',
-	'message' => __( 'Unknown settings scope.', 'webfydev-botsentry-security' ),
-	),
-	400
-	);
-	}
+		if ( 'general' === $scope ) {
+			Wbss_Settings::reset_general();
+		} elseif ( 'privacy' === $scope ) {
+			Wbss_Settings::reset_privacy();
+		} elseif ( 'advanced' === $scope ) {
+			Wbss_Settings::reset_advanced();
+		} elseif ( 'all' === $scope ) {
+			Wbss_Settings::reset_all();
+		} else {
+			wp_send_json_error(
+				array(
+					'code'    => 'invalid_scope',
+					'message' => __( 'Unknown settings scope.', 'webfydev-botsentry-security' ),
+				),
+				400
+			);
+		}
 
-	wp_send_json_success(
-	array(
-	'message'             => __( 'Settings restored to their defaults.', 'webfydev-botsentry-security' ),
-	'settings'            => array(
-	'general'  => Wbss_Settings::get_general_settings(),
-	'privacy'  => Wbss_Settings::get_privacy_settings(),
-	'advanced' => Wbss_Settings::get_advanced_settings(),
-	),
-	'badge_html'          => $this->render_general_badge( Wbss_Settings::get_general_settings() ),
-	'privacy_badge_html'  => $this->render_privacy_badge( Wbss_Settings::get_privacy_settings() ),
-	'advanced_badge_html' => $this->render_advanced_badge( Wbss_Settings::get_advanced_settings() ),
-	)
-	);
+		wp_send_json_success(
+			array(
+				'message'             => __( 'Settings restored to their defaults.', 'webfydev-botsentry-security' ),
+				'settings'            => array(
+					'general'  => Wbss_Settings::get_general_settings(),
+					'privacy'  => Wbss_Settings::get_privacy_settings(),
+					'advanced' => Wbss_Settings::get_advanced_settings(),
+				),
+				'badge_html'          => $this->render_general_badge( Wbss_Settings::get_general_settings() ),
+				'privacy_badge_html'  => $this->render_privacy_badge( Wbss_Settings::get_privacy_settings() ),
+				'advanced_badge_html' => $this->render_advanced_badge( Wbss_Settings::get_advanced_settings() ),
+			)
+		);
 	}
 
 	private function wbss_switch( $name, $enabled, $title, $description, $icon ) {
@@ -220,7 +220,6 @@ class Wbss_Settings_Admin {
 
 	public function render_general_fragment() {
 		$settings = Wbss_Settings::get_general_settings();
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -231,7 +230,7 @@ class Wbss_Settings_Admin {
 					</div>
 					<p><?php esc_html_e( 'Set your protection preferences and choose whether to show admin notices.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-settings-general-badge"><?php echo $this->render_general_badge( $settings ); ?></span>
+				<span id="wbss-settings-general-badge"><?php echo wp_kses_post( $this->render_general_badge( $settings ) ); ?></span>
 			</div>
 			<div class="bs-info-note">
 				<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
@@ -248,12 +247,10 @@ class Wbss_Settings_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_privacy_fragment() {
 		$settings = Wbss_Settings::get_privacy_settings();
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -264,7 +261,7 @@ class Wbss_Settings_Admin {
 					</div>
 					<p><?php esc_html_e( 'Choose what BotSentry records locally and how long it keeps the data.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-settings-privacy-badge"><?php echo $this->render_privacy_badge( $settings ); ?></span>
+				<span id="wbss-settings-privacy-badge"><?php echo wp_kses_post( $this->render_privacy_badge( $settings ) ); ?></span>
 			</div>
 			<form id="wbss-settings-privacy-form" class="wbss-preferences">
 				<?php
@@ -276,7 +273,7 @@ class Wbss_Settings_Admin {
 						<span><?php esc_html_e( 'Keep Activity events for', 'webfydev-botsentry-security' ); ?></span>
 						<select name="event_retention_hours">
 							<?php foreach ( Wbss_Settings::get_event_retention_options() as $hours => $label ) : ?>
-								<option value="<?php echo esc_attr( $hours ); ?>" <?php selected( $settings['event_retention_hours'], $hours ); ?>><?php echo esc_html( sprintf( _n( '%d hour', '%d hours', $hours, 'webfydev-botsentry-security' ), $hours ) ); ?></option>
+								<option value="<?php echo esc_attr( $hours ); ?>" <?php selected( $settings['event_retention_hours'], $hours ); ?>><?php echo esc_html( $hours . ' ' . _n( 'hour', 'hours', $hours, 'webfydev-botsentry-security' ) ); ?></option>
 							<?php endforeach; ?>
 						</select>
 					</label>
@@ -298,13 +295,12 @@ class Wbss_Settings_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	private function render_general_badge( $settings ) {
 		$mode = $this->wbss_modes()[ $settings['default_mode'] ][0];
 		$text = $settings['enabled'] ? $mode : __( 'Off', 'webfydev-botsentry-security' );
-		return '<span class="bs-badge bs-badge-neutral">' . esc_html( sprintf( __( 'Preference: %s', 'webfydev-botsentry-security' ), $text ) ) . '</span>';
+		return '<span class="bs-badge bs-badge-neutral">' . esc_html( __( 'Preference:', 'webfydev-botsentry-security' ) . ' ' . $text ) . '</span>';
 	}
 
 	private function render_privacy_badge( $settings ) {
@@ -317,8 +313,6 @@ class Wbss_Settings_Admin {
 	public function render_advanced_fragment() {
 		$settings = Wbss_Settings::get_advanced_settings();
 		$headers  = Wbss_Settings::get_trusted_proxy_headers();
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-panel-heading">
@@ -329,7 +323,7 @@ class Wbss_Settings_Admin {
 					</div>
 					<p><?php esc_html_e( 'Technical options are hidden from beginners by default in the live plugin.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-settings-advanced-badge"><?php echo $this->render_advanced_badge( $settings ); ?></span>
+				<span id="wbss-settings-advanced-badge"><?php echo wp_kses_post( $this->render_advanced_badge( $settings ) ); ?></span>
 			</div>
 
 			<form id="wbss-settings-advanced-form" class="wbss-advanced-settings-form">
@@ -370,7 +364,7 @@ class Wbss_Settings_Admin {
 				<div class="bs-setting-row">
 					<div>
 						<strong><?php esc_html_e( 'Debug logging', 'webfydev-botsentry-security' ); ?></strong>
-						<small><?php esc_html_e( 'Keep disabled unless troubleshooting. Sensitive data is automatically redacted.', 'webfydev-botsentry-security' ); ?></small>
+						<small><?php esc_html_e( 'Send diagnostic events to an installed debug listener. BotSentry does not write a debug file.', 'webfydev-botsentry-security' ); ?></small>
 					</div>
 					<label class="bs-switch">
 						<input type="checkbox" name="debug_logging" value="1" <?php checked( ! empty( $settings['debug_logging'] ) ); ?>>
@@ -410,7 +404,6 @@ class Wbss_Settings_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	private function render_advanced_badge( $settings ) {
@@ -456,16 +449,9 @@ class Wbss_Settings_Admin {
 		);
 	}
 
-	public function ajax_import_settings() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
-			$this->send_nonce_error();
-		}
-
-		if ( ! current_user_can( 'manage_options' ) ) {
-			$this->send_forbidden_error();
-		}
-
-		if ( empty( $_FILES['file'] ) || ! is_array( $_FILES['file'] ) || ! isset( $_FILES['file']['error'], $_FILES['file']['tmp_name'], $_FILES['file']['size'], $_FILES['file']['name'] ) ) {
+	private function wbss_uploaded_path( $uploads ) {
+		$file = $uploads['file'] ?? null;
+		if ( empty( $file ) || ! is_array( $file ) || ! isset( $file['error'], $file['tmp_name'], $file['size'], $file['name'] ) ) {
 			wp_send_json_error(
 				array(
 					'code'    => 'missing_file',
@@ -475,12 +461,12 @@ class Wbss_Settings_Admin {
 			);
 		}
 
-		$error = (int) $_FILES['file']['error'];
-		$size  = (int) $_FILES['file']['size'];
-		$name  = is_string( $_FILES['file']['name'] ) ? sanitize_file_name( wp_unslash( $_FILES['file']['name'] ) ) : '';
-		$tmp   = is_string( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : '';
+		$error = is_int( $file['error'] ) ? intval( $file['error'] ) : UPLOAD_ERR_NO_FILE;
+		$size  = is_int( $file['size'] ) ? intval( $file['size'] ) : 0;
+		$name  = is_string( $file['name'] ) ? sanitize_file_name( wp_unslash( $file['name'] ) ) : '';
+		$tmp   = is_string( $file['tmp_name'] ) ? sanitize_text_field( wp_unslash( $file['tmp_name'] ) ) : '';
 
-		if ( UPLOAD_ERR_OK !== $error || '' === $tmp || ! is_uploaded_file( $tmp ) ) {
+		if ( UPLOAD_ERR_OK !== $error || ! is_string( $tmp ) || '' === $tmp || false !== strpos( $tmp, "\0" ) || ! is_uploaded_file( $tmp ) || ! is_readable( $tmp ) ) {
 			wp_send_json_error(
 				array(
 					'code'    => 'upload_failed',
@@ -490,7 +476,7 @@ class Wbss_Settings_Admin {
 			);
 		}
 
-		if ( $size <= 0 || $size > 262144 ) {
+		if ( $size <= 0 || $size > 262144 || filesize( $tmp ) !== $size ) {
 			wp_send_json_error(
 				array(
 					'code'    => 'invalid_size',
@@ -511,6 +497,19 @@ class Wbss_Settings_Admin {
 			);
 		}
 
+		return $tmp;
+	}
+
+	public function ajax_import_settings() {
+		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+			$this->send_nonce_error();
+		}
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->send_forbidden_error();
+		}
+
+		$tmp     = $this->wbss_uploaded_path( $_FILES );
 		$raw     = file_get_contents( $tmp );
 		$decoded = is_string( $raw ) ? json_decode( $raw, true ) : null;
 
@@ -526,7 +525,7 @@ class Wbss_Settings_Admin {
 
 		if ( ! isset( $decoded['schema'], $decoded['version'], $decoded['settings'] )
 			|| 'botsentry-security-settings' !== $decoded['schema']
-			|| 1 !== (int) $decoded['version']
+			|| 1 !== $decoded['version']
 			|| ! is_array( $decoded['settings'] ) ) {
 			wp_send_json_error(
 				array(
@@ -537,8 +536,17 @@ class Wbss_Settings_Admin {
 			);
 		}
 
-		$allowed_sections = array( 'general', 'privacy', 'advanced', 'robots_txt', 'rate_limiting', 'xmlrpc', 'security_headers', 'file_editor' );
-		$unknown_keys     = array_diff( array_keys( $decoded['settings'] ), $allowed_sections );
+		$sanitizers   = array(
+			'general'          => array( Wbss_Settings::class, 'sanitize_general_settings' ),
+			'privacy'          => array( Wbss_Settings::class, 'sanitize_privacy_settings' ),
+			'advanced'         => array( Wbss_Settings::class, 'sanitize_advanced_settings' ),
+			'robots_txt'       => array( Wbss_Robots_Txt_Integration::class, 'sanitize_settings' ),
+			'rate_limiting'    => array( Wbss_Rate_Limiting_Settings::class, 'sanitize_settings' ),
+			'xmlrpc'           => array( Wbss_Hardening_Settings::class, 'sanitize_xmlrpc_settings' ),
+			'security_headers' => array( Wbss_Hardening_Settings::class, 'sanitize_headers_settings' ),
+			'file_editor'      => array( Wbss_Hardening_Settings::class, 'sanitize_file_editor_settings' ),
+		);
+		$unknown_keys = array_diff( array_keys( $decoded['settings'] ), array_keys( $sanitizers ) );
 		if ( ! empty( $unknown_keys ) ) {
 			wp_send_json_error(
 				array(
@@ -549,8 +557,14 @@ class Wbss_Settings_Admin {
 			);
 		}
 
-		foreach ( $decoded['settings'] as $value ) {
-			if ( ! is_array( $value ) ) {
+		foreach ( $decoded['settings'] as $key => $value ) {
+			if ( ! is_array( $value ) || array_filter( $value, 'is_scalar' ) !== $value ) {
+				wp_send_json_error( array( 'message' => __( 'Invalid settings section.', 'webfydev-botsentry-security' ) ), 400 );
+			}
+			$clean = call_user_func( $sanitizers[ $key ], $value );
+			ksort( $clean );
+			ksort( $value );
+			if ( $clean !== $value ) {
 				wp_send_json_error(
 					array(
 						'code'    => 'invalid_section_type',
@@ -607,15 +621,12 @@ class Wbss_Settings_Admin {
 
 		wp_send_json_success(
 			array(
-				'message'             => sprintf(
-					__( 'Imported %d settings section(s).', 'webfydev-botsentry-security' ),
-					count( $imported )
-				),
+				'message'             => __( 'Settings sections imported:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( count( $imported ) ),
 				'imported'            => $imported,
 				'settings'            => array(
-					'general'   => $general,
-					'privacy'   => $privacy,
-					'advanced'  => $advanced,
+					'general'    => $general,
+					'privacy'    => $privacy,
+					'advanced'   => $advanced,
 					'robots_txt' => $robots,
 				),
 				'robots_preview'      => Wbss_Robots_Txt_Integration::get_preview( $robots ),
@@ -641,13 +652,13 @@ class Wbss_Settings_Admin {
 		$checks[]   = array(
 			'label'  => __( 'WordPress version', 'webfydev-botsentry-security' ),
 			'status' => version_compare( (string) $wp_version, '5.8', '>=' ) ? 'ok' : 'warn',
-			'detail' => sprintf( __( 'Running WordPress %s.', 'webfydev-botsentry-security' ), $wp_version ),
+			'detail' => __( 'WordPress version:', 'webfydev-botsentry-security' ) . ' ' . $wp_version,
 		);
 
 		$checks[] = array(
 			'label'  => __( 'PHP version', 'webfydev-botsentry-security' ),
 			'status' => version_compare( PHP_VERSION, '7.4', '>=' ) ? 'ok' : 'warn',
-			'detail' => sprintf( __( 'Running PHP %s.', 'webfydev-botsentry-security' ), PHP_VERSION ),
+			'detail' => __( 'PHP version:', 'webfydev-botsentry-security' ) . ' ' . PHP_VERSION,
 		);
 
 		$is_ssl   = is_ssl();
@@ -679,23 +690,23 @@ class Wbss_Settings_Admin {
 			);
 		}
 
-		$file_edit_const = defined( 'DISALLOW_FILE_EDIT' ) && DISALLOW_FILE_EDIT;
+		$file_edit_const = Wbss_File_Editor_Control::is_disallowed_by_constant();
 		$checks[]        = array(
-			'label'  => __( 'File editor constant', 'webfydev-botsentry-security' ),
+			'label'  => __( 'Dashboard file editors', 'webfydev-botsentry-security' ),
 			'status' => 'ok',
 			'detail' => $file_edit_const
 				? __( 'DISALLOW_FILE_EDIT is enabled.', 'webfydev-botsentry-security' )
-				: __( 'DISALLOW_FILE_EDIT is not set in wp-config.php.', 'webfydev-botsentry-security' ),
+				: ( Wbss_File_Editor_Control::is_disallowed_by_plugin() ? __( 'Disabled by BotSentry.', 'webfydev-botsentry-security' ) : __( 'Not restricted by BotSentry.', 'webfydev-botsentry-security' ) ),
 		);
 
 		$integrations = array(
-			'woocommerce/woocommerce.php'                => 'WooCommerce',
-			'wordpress-seo/wp-seo.php'                   => 'Yoast SEO',
-			'seo-by-rank-math/rank-math.php'             => 'Rank Math',
-			'wp-super-cache/wp-cache.php'                => 'WP Super Cache',
-			'w3-total-cache/w3-total-cache.php'          => 'W3 Total Cache',
-			'litespeed-cache/litespeed-cache.php'        => 'LiteSpeed Cache',
-			'jetpack/jetpack.php'                        => 'Jetpack',
+			'woocommerce/woocommerce.php'         => 'WooCommerce',
+			'wordpress-seo/wp-seo.php'            => 'Yoast SEO',
+			'seo-by-rank-math/rank-math.php'      => 'Rank Math',
+			'wp-super-cache/wp-cache.php'         => 'WP Super Cache',
+			'w3-total-cache/w3-total-cache.php'   => 'W3 Total Cache',
+			'litespeed-cache/litespeed-cache.php' => 'LiteSpeed Cache',
+			'jetpack/jetpack.php'                 => 'Jetpack',
 		);
 
 		if ( ! function_exists( 'is_plugin_active' ) ) {
@@ -714,7 +725,7 @@ class Wbss_Settings_Admin {
 			'status' => 'ok',
 			'detail' => empty( $detected )
 				? __( 'No known cache, SEO or ecommerce plugins detected.', 'webfydev-botsentry-security' )
-				: sprintf( __( 'Active: %s. Review rate limiting and XML-RPC settings accordingly.', 'webfydev-botsentry-security' ), implode( ', ', $detected ) ),
+				: __( 'Active:', 'webfydev-botsentry-security' ) . ' ' . implode( ', ', $detected ) . '. ' . __( 'Review rate limiting and XML-RPC settings accordingly.', 'webfydev-botsentry-security' ),
 		);
 
 		wp_send_json_success(
@@ -726,7 +737,6 @@ class Wbss_Settings_Admin {
 	}
 
 	public function render_tools_fragment() {
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-panel-heading">
@@ -784,37 +794,36 @@ class Wbss_Settings_Admin {
 			</div>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	private function send_nonce_error() {
-	wp_send_json_error(
-	array(
-	'code'    => 'bad_nonce',
-	'message' => __( 'Security check failed. Refresh the page and try again.', 'webfydev-botsentry-security' ),
-	),
-	403
-	);
+		wp_send_json_error(
+			array(
+				'code'    => 'bad_nonce',
+				'message' => __( 'Security check failed. Refresh the page and try again.', 'webfydev-botsentry-security' ),
+			),
+			403
+		);
 	}
 
 	private function send_forbidden_error() {
-	wp_send_json_error(
-	array(
-	'code'    => 'forbidden',
-	'message' => __( 'You are not allowed to change these settings.', 'webfydev-botsentry-security' ),
-	),
-	403
-	);
+		wp_send_json_error(
+			array(
+				'code'    => 'forbidden',
+				'message' => __( 'You are not allowed to change these settings.', 'webfydev-botsentry-security' ),
+			),
+			403
+		);
 	}
 
 	private function get_strings() {
-	return array(
-	'saving'        => __( 'Saving…', 'webfydev-botsentry-security' ),
-	'saved'         => __( 'Saved.', 'webfydev-botsentry-security' ),
-	'restoring'     => __( 'Restoring defaults…', 'webfydev-botsentry-security' ),
-	'restored'      => __( 'Settings restored to their defaults.', 'webfydev-botsentry-security' ),
-	'confirmReset'  => __( 'Restore the safe default settings for this section?', 'webfydev-botsentry-security' ),
-	'requestFailed' => __( 'The request failed. Please try again.', 'webfydev-botsentry-security' ),
-	);
+		return array(
+			'saving'        => __( 'Saving…', 'webfydev-botsentry-security' ),
+			'saved'         => __( 'Saved.', 'webfydev-botsentry-security' ),
+			'restoring'     => __( 'Restoring defaults…', 'webfydev-botsentry-security' ),
+			'restored'      => __( 'Settings restored to their defaults.', 'webfydev-botsentry-security' ),
+			'confirmReset'  => __( 'Restore the safe default settings for this section?', 'webfydev-botsentry-security' ),
+			'requestFailed' => __( 'The request failed. Please try again.', 'webfydev-botsentry-security' ),
+		);
 	}
 }

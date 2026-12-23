@@ -4,18 +4,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 final class Wbss_Login_Controls {
-	public static function wbss_settings( $task ) {
+	public static function wbss_settings( $task, $fields ) {
 		$brute = 'brute-force' === $task;
 		$data  = array();
 		foreach ( $brute ? array( 'enabled' ) : array( 'enabled', 'generic' ) as $key ) {
-			if ( isset( $_POST[ $key ] ) && '1' !== $_POST[ $key ] ) {
+			if ( isset( $fields[ $key ] ) && '1' !== $fields[ $key ] ) {
 				return false;
 			}
-			$data[ $key ] = isset( $_POST[ $key ] );
+			$data[ $key ] = isset( $fields[ $key ] );
 		}
 		if ( $brute ) {
 			foreach ( Wbss_Login_Guard::LIMITS as $key => $choices ) {
-				$value = Wbss_Two_Factor::wbss_input( $key );
+				$value = Wbss_Two_Factor::wbss_input( $fields, $key );
 				if ( ! in_array( $value, array_map( 'strval', $choices ), true ) ) {
 					return false;
 				}
@@ -26,16 +26,16 @@ final class Wbss_Login_Controls {
 		return $data;
 	}
 
-	public static function wbss_revoke() {
-		$raw = Wbss_Two_Factor::wbss_input( 'target' );
-		$id  = absint( $raw );
-		$single = isset( $_POST['session'] );
-		$ref    = Wbss_Two_Factor::wbss_input( 'session' );
+	public static function wbss_revoke( $fields ) {
+		$raw    = Wbss_Two_Factor::wbss_input( $fields, 'target' );
+		$id     = absint( $raw );
+		$single = isset( $fields['session'] );
+		$ref    = Wbss_Two_Factor::wbss_input( $fields, 'session' );
 		if ( $single && ! preg_match( '/^[a-f0-9]{64}$/D', $ref ) ) {
 			return false;
 		}
 		$action = 'wbss_revoke_' . $id . ( $single ? '_' . $ref : '' );
-		if ( ! $id || (string) $id !== $raw || ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( 'proof' ), $action ) || ! current_user_can( 'edit_user', $id ) ) {
+		if ( ! $id || (string) $id !== $raw || ! wp_verify_nonce( Wbss_Two_Factor::wbss_input( $fields, 'proof' ), $action ) || ! current_user_can( 'edit_user', $id ) ) {
 			return false;
 		}
 		$self = get_current_user_id() === $id;
@@ -54,7 +54,7 @@ final class Wbss_Login_Controls {
 				}
 				$old = get_user_meta( $id, 'session_tokens', true );
 				foreach ( (array) $old as $verifier => $session ) {
-					if ( ! hash_equals( self::wbss_reference( $id, $verifier ), $ref ) || $verifier === hash( 'sha256', $token ) ) {
+					if ( ! hash_equals( self::wbss_reference( $id, $verifier ), $ref ) || hash( 'sha256', $token ) === $verifier ) {
 						continue;
 					}
 					$remaining = $old;
@@ -79,7 +79,12 @@ final class Wbss_Login_Controls {
 
 	private static function wbss_browser( $session ) {
 		$agent = $session['ua'] ?? '';
-		foreach ( array( 'Edg/' => 'Edge', 'Firefox/' => 'Firefox', 'Chrome/' => 'Chrome', 'Safari/' => 'Safari' ) as $match => $label ) {
+		foreach ( array(
+			'Edg/'     => 'Edge',
+			'Firefox/' => 'Firefox',
+			'Chrome/'  => 'Chrome',
+			'Safari/'  => 'Safari',
+		) as $match => $label ) {
 			if ( is_string( $agent ) && false !== strpos( $agent, $match ) ) {
 				return $label;
 			}
@@ -96,7 +101,7 @@ final class Wbss_Login_Controls {
 		$manager  = WP_Session_Tokens::get_instance( $id );
 		$sessions = $manager->get_all();
 		$current  = $self ? $manager->get( wp_get_session_token() ) : null;
-		$keyed = $self && 'WP_User_Meta_Session_Tokens' === get_class( $manager );
+		$keyed    = $self && 'WP_User_Meta_Session_Tokens' === get_class( $manager );
 		if ( $keyed ) {
 			$sessions = array_filter(
 				(array) get_user_meta( $id, 'session_tokens', true ),
@@ -104,16 +109,16 @@ final class Wbss_Login_Controls {
 					return is_array( $session ) && ( $session['expiration'] ?? 0 ) >= time();
 				}
 			);
-			$current = hash( 'sha256', wp_get_session_token() );
+			$current  = hash( 'sha256', wp_get_session_token() );
 		}
-		$warning  = $self ? __( 'Sign out all other browsers and devices? This session will stay active.', 'webfydev-botsentry-security' ) : sprintf( __( 'Sign %s out on every device, including their current session?', 'webfydev-botsentry-security' ), $user->user_login );
+		$warning = $self ? __( 'Sign out all other browsers and devices? This session will stay active.', 'webfydev-botsentry-security' ) : $user->user_login . ': ' . __( 'Sign this user out on every device, including their current session?', 'webfydev-botsentry-security' );
 		?>
 		<section class="wbss-login-box" id="wbss-sessions">
 			<div class="bs-inline-title">
 				<h2><?php esc_html_e( 'Session Management', 'webfydev-botsentry-security' ); ?></h2>
 				<span class="bs-badge bs-badge-green"><?php esc_html_e( 'Free · Live', 'webfydev-botsentry-security' ); ?></span>
 			</div>
-			<p><?php echo esc_html( sprintf( __( 'Active WordPress sessions: %d', 'webfydev-botsentry-security' ), count( $sessions ) ) ); ?></p>
+			<p><?php echo esc_html( __( 'Active WordPress sessions:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( count( $sessions ) ) ); ?></p>
 			<?php if ( $self ) : ?>
 				<ul class="bs-crawler-grid wbss-session-grid">
 				<?php foreach ( $sessions as $verifier => $session ) : ?>
@@ -129,7 +134,7 @@ final class Wbss_Login_Controls {
 							<span class="dashicons <?php echo $mobile ? 'dashicons-smartphone' : 'dashicons-desktop'; ?>" aria-hidden="true"></span>
 							<strong><?php echo esc_html( self::wbss_browser( $session ) ); ?></strong>
 						</div>
-						<p><?php echo esc_html( ! empty( $session['login'] ) ? sprintf( __( 'Signed in %s ago', 'webfydev-botsentry-security' ), human_time_diff( (int) $session['login'] ) ) : __( 'Sign-in time unavailable', 'webfydev-botsentry-security' ) ); ?></p>
+						<p><?php echo esc_html( ! empty( $session['login'] ) ? __( 'Signed in:', 'webfydev-botsentry-security' ) . ' ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $session['login'] ) : __( 'Sign-in time unavailable', 'webfydev-botsentry-security' ) ); ?></p>
 						<div class="bs-provider-card-footer">
 							<span class="wbss-pill <?php echo $here ? 'is-on' : ''; ?>"><?php echo esc_html( $here ? __( 'This session', 'webfydev-botsentry-security' ) : __( 'Other session', 'webfydev-botsentry-security' ) ); ?></span>
 							<?php if ( $here ) : ?>

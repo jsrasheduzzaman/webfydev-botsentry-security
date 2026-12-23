@@ -24,7 +24,8 @@ final class Wbss_Overview {
 		$table   = self::wbss_table();
 		$charset = $wpdb->get_charset_collate();
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-		dbDelta( "CREATE TABLE {$table} (
+		dbDelta(
+			"CREATE TABLE {$table} (
 			day_key date NOT NULL,
 			expires date NOT NULL,
 			outcome varchar(12) NOT NULL,
@@ -33,8 +34,9 @@ final class Wbss_Overview {
 			hits bigint(20) unsigned NOT NULL,
 			PRIMARY KEY  (day_key,expires,outcome,category,provider),
 			KEY expires (expires)
-		) {$charset};" );
-		if ( $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+		) {$charset};"
+		);
+		if ( wbss_table_exists( $table ) ) {
 			update_option( self::SCHEMA, '1' );
 		}
 	}
@@ -133,7 +135,7 @@ final class Wbss_Overview {
 		}
 		$daily = array();
 		for ( $i = $days - 1; $i >= 0; --$i ) {
-			$date = $today->modify( "-{$i} days" );
+			$date                              = $today->modify( "-{$i} days" );
 			$daily[ $date->format( 'Y-m-d' ) ] = array(
 				'label'     => $date->format( 'M j' ),
 				'checked'   => 0,
@@ -149,15 +151,23 @@ final class Wbss_Overview {
 			wp_send_json_error( null, 503 );
 		}
 		$catalog = array();
-		foreach ( array( 'ai' => Wbss_Ai_Crawler_Catalog::get_catalogue(), 'search' => Wbss_Search_Engine_Catalog::get_catalogue() ) as $type => $entries ) {
+		foreach ( array(
+			'ai'     => Wbss_Ai_Crawler_Catalog::get_catalogue(),
+			'search' => Wbss_Search_Engine_Catalog::get_catalogue(),
+		) as $type => $entries ) {
 			foreach ( $entries as $entry ) {
 				$catalog[ $type . ':' . $entry['id'] ] = $entry['name'];
 			}
 		}
-		$groups = array( 'ai' => 0, 'search' => 1, 'seo-monitoring' => 1, 'social-preview' => 2 );
+		$groups = array(
+			'ai'             => 0,
+			'search'         => 1,
+			'seo-monitoring' => 1,
+			'social-preview' => 2,
+		);
 		foreach ( $rows as $row ) {
-			$key  = $row['day_key'];
-			$hits = (int) $row['hits'];
+			$key                       = $row['day_key'];
+			$hits                      = (int) $row['hits'];
 			$daily[ $key ]['checked'] += $hits;
 			if ( 'monitored' === $row['outcome'] ) {
 				$daily[ $key ]['monitored'] += $hits;
@@ -165,8 +175,8 @@ final class Wbss_Overview {
 			if ( 'blocked' !== $row['outcome'] ) {
 				continue;
 			}
-			$group = $groups[ $row['category'] ] ?? 3;
-			$daily[ $key ]['blocked'] += $hits;
+			$group                              = $groups[ $row['category'] ] ?? 3;
+			$daily[ $key ]['blocked']          += $hits;
 			$daily[ $key ]['groups'][ $group ] += $hits;
 			if ( isset( $catalog[ $row['provider'] ] ) ) {
 				$daily[ $key ]['sources'][] = array(

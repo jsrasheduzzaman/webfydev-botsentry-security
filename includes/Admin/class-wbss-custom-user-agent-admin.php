@@ -34,37 +34,37 @@ class Wbss_Custom_User_Agent_Admin {
 			'wbss-custom-user-agent-rules',
 			'wbssCustomUserAgentRules',
 			array(
-				'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
-				'catalogue'      => $this->get_match_catalogue(),
+				'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
+				'catalogue'       => $this->get_match_catalogue(),
 				'protectedTokens' => Wbss_Custom_User_Agent_Rules::get_protected_tokens(),
-				'broadTokens'    => Wbss_Custom_User_Agent_Rules::get_broad_tokens(),
-				'errors'         => $this->get_error_messages(),
-				'strings'        => array(
-					'saving'              => __( 'Saving…', 'webfydev-botsentry-security' ),
-					'updating'            => __( 'Updating…', 'webfydev-botsentry-security' ),
-					'deleting'            => __( 'Deleting…', 'webfydev-botsentry-security' ),
-					'noRules'             => __( 'No custom rules yet. Add your first rule above.', 'webfydev-botsentry-security' ),
-					'requestFailed'       => __( 'Could not save this rule. Please try again.', 'webfydev-botsentry-security' ),
-					'invalidResponse'     => __( 'The server returned an invalid response. Reload the page and try again.', 'webfydev-botsentry-security' ),
-					'blockConfirm'        => __( 'This rule will block requests matching the signature. Continue?', 'webfydev-botsentry-security' ),
-					'checkWaiting'        => __( 'Waiting for input', 'webfydev-botsentry-security' ),
-					'checkReady'          => __( 'Ready', 'webfydev-botsentry-security' ),
-					'checkReview'         => __( 'Review', 'webfydev-botsentry-security' ),
-					'checkUnsafe'         => __( 'Not safe', 'webfydev-botsentry-security' ),
-					'signatureEmpty'      => __( 'Enter a signature to validate it.', 'webfydev-botsentry-security' ),
-					'signatureShort'      => __( 'Use at least 3 characters.', 'webfydev-botsentry-security' ),
-					'signatureLong'       => __( 'Use no more than 256 characters.', 'webfydev-botsentry-security' ),
-					'signatureBroad'      => __( 'This generic prefix may match legitimate browsers or many unrelated bots.', 'webfydev-botsentry-security' ),
-					'signatureValid'      => __( 'Signature length and specificity look valid.', 'webfydev-botsentry-security' ),
-					'protectedEmpty'      => __( 'Protected crawler signatures are checked as you type.', 'webfydev-botsentry-security' ),
-					'protectedFound'      => __( 'This pattern overlaps a protected search crawler and cannot be saved.', 'webfydev-botsentry-security' ),
-					'protectedClear'      => __( 'No protected search crawler overlap detected.', 'webfydev-botsentry-security' ),
-					'previewEmpty'        => __( 'Enter a signature to preview possible overlaps.', 'webfydev-botsentry-security' ),
-					'previewNone'         => __( 'No catalogue or enabled custom-rule overlap detected.', 'webfydev-botsentry-security' ),
-					'previewMatches'      => __( 'Possible overlap with: %s', 'webfydev-botsentry-security' ),
-					'blockSelected'       => __( 'Block action selected. You will be asked to confirm before saving.', 'webfydev-botsentry-security' ),
-					'noBlockSelected'     => __( 'Allow or Monitor is selected; no blocking confirmation is needed.', 'webfydev-botsentry-security' ),
-					'moreMatches'         => __( 'and %s more', 'webfydev-botsentry-security' ),
+				'broadTokens'     => Wbss_Custom_User_Agent_Rules::get_broad_tokens(),
+				'errors'          => $this->get_error_messages(),
+				'strings'         => array(
+					'saving'          => __( 'Saving…', 'webfydev-botsentry-security' ),
+					'updating'        => __( 'Updating…', 'webfydev-botsentry-security' ),
+					'deleting'        => __( 'Deleting…', 'webfydev-botsentry-security' ),
+					'noRules'         => __( 'No custom rules yet. Add your first rule above.', 'webfydev-botsentry-security' ),
+					'requestFailed'   => __( 'Could not save this rule. Please try again.', 'webfydev-botsentry-security' ),
+					'invalidResponse' => __( 'The server returned an invalid response. Reload the page and try again.', 'webfydev-botsentry-security' ),
+					'blockConfirm'    => __( 'This rule will block requests matching the signature. Continue?', 'webfydev-botsentry-security' ),
+					'checkWaiting'    => __( 'Waiting for input', 'webfydev-botsentry-security' ),
+					'checkReady'      => __( 'Ready', 'webfydev-botsentry-security' ),
+					'checkReview'     => __( 'Review', 'webfydev-botsentry-security' ),
+					'checkUnsafe'     => __( 'Not safe', 'webfydev-botsentry-security' ),
+					'signatureEmpty'  => __( 'Enter a signature to validate it.', 'webfydev-botsentry-security' ),
+					'signatureShort'  => __( 'Use at least 3 characters.', 'webfydev-botsentry-security' ),
+					'signatureLong'   => __( 'Use no more than 256 characters.', 'webfydev-botsentry-security' ),
+					'signatureBroad'  => __( 'This generic prefix may match legitimate browsers or many unrelated bots.', 'webfydev-botsentry-security' ),
+					'signatureValid'  => __( 'Signature length and specificity look valid.', 'webfydev-botsentry-security' ),
+					'protectedEmpty'  => __( 'Protected crawler signatures are checked as you type.', 'webfydev-botsentry-security' ),
+					'protectedFound'  => __( 'This pattern overlaps a protected search crawler and cannot be saved.', 'webfydev-botsentry-security' ),
+					'protectedClear'  => __( 'No protected search crawler overlap detected.', 'webfydev-botsentry-security' ),
+					'previewEmpty'    => __( 'Enter a signature to preview possible overlaps.', 'webfydev-botsentry-security' ),
+					'previewNone'     => __( 'No catalogue or enabled custom-rule overlap detected.', 'webfydev-botsentry-security' ),
+					'previewMatches'  => __( 'Possible overlap with:', 'webfydev-botsentry-security' ),
+					'blockSelected'   => __( 'Block action selected. You will be asked to confirm before saving.', 'webfydev-botsentry-security' ),
+					'noBlockSelected' => __( 'Allow or Monitor is selected; no blocking confirmation is needed.', 'webfydev-botsentry-security' ),
+					'moreMatches'     => __( 'Additional matches:', 'webfydev-botsentry-security' ),
 				),
 			)
 		);
@@ -72,8 +72,6 @@ class Wbss_Custom_User_Agent_Admin {
 
 	public function handle_save_rule() {
 		$this->require_manage_options();
-		$nonce_field = isset( $_POST['wbss_ua_edit_nonce'] ) ? 'wbss_ua_edit_nonce' : '_wpnonce';
-		check_admin_referer( 'wbss_custom_user_agent_save', $nonce_field );
 
 		$result = $this->save_submitted_rule();
 		if ( empty( $result['success'] ) ) {
@@ -84,16 +82,12 @@ class Wbss_Custom_User_Agent_Admin {
 	}
 
 	public function ajax_save_rule() {
-		if ( ! check_ajax_referer( 'wbss_custom_user_agent_save', '_wpnonce', false ) ) {
-			wp_send_json_error(
-				array( 'code' => 'invalid_nonce', 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
-				403
-			);
-		}
-
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'code' => 'forbidden', 'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ) ),
+				array(
+					'code'    => 'forbidden',
+					'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ),
+				),
 				403
 			);
 		}
@@ -115,22 +109,21 @@ class Wbss_Custom_User_Agent_Admin {
 		$rules = Wbss_Custom_User_Agent_Rules::get_rules();
 		wp_send_json_success(
 			array(
-				'operation' => $result['message'],
-				'message'   => 'added' === $result['message'] ? __( 'Custom User-Agent rule added.', 'webfydev-botsentry-security' ) : __( 'Custom User-Agent rule updated.', 'webfydev-botsentry-security' ),
-				'rule_id'   => $result['rule']['id'],
-				'rule_html' => $this->get_rule_row_html( $result['rule'] ),
-				'total'     => count( $rules ),
-				'active'    => $this->count_enabled( $rules ),
-				'count_text' => sprintf( __( '%1$s rule(s) · %2$s active', 'webfydev-botsentry-security' ), number_format_i18n( count( $rules ) ), number_format_i18n( $this->count_enabled( $rules ) ) ),
+				'operation'  => $result['message'],
+				'message'    => 'added' === $result['message'] ? __( 'Custom User-Agent rule added.', 'webfydev-botsentry-security' ) : __( 'Custom User-Agent rule updated.', 'webfydev-botsentry-security' ),
+				'rule_id'    => $result['rule']['id'],
+				'rule_html'  => $this->get_rule_row_html( $result['rule'] ),
+				'total'      => count( $rules ),
+				'active'     => $this->count_enabled( $rules ),
+				'count_text' => $this->wbss_rule_counts( $rules ),
 			)
 		);
 	}
 
 	public function handle_toggle_rule() {
 		$this->require_manage_options();
-		check_admin_referer( 'wbss_custom_user_agent_toggle' );
 
-		$rule_id = $this->get_post_rule_id();
+		$rule_id = $this->get_post_rule_id( 'wbss_custom_user_agent_toggle' );
 		$rule    = Wbss_Custom_User_Agent_Rules::get_rule( $rule_id );
 		if ( null === $rule ) {
 			$this->redirect_to_dashboard( array( 'wbss_ua_error' => 'rule_not_found' ) );
@@ -142,25 +135,24 @@ class Wbss_Custom_User_Agent_Admin {
 	}
 
 	public function ajax_toggle_rule() {
-		if ( ! check_ajax_referer( 'wbss_custom_user_agent_toggle', '_wpnonce', false ) ) {
-			wp_send_json_error(
-				array( 'code' => 'invalid_nonce', 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
-				403
-			);
-		}
-
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'code' => 'forbidden', 'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ) ),
+				array(
+					'code'    => 'forbidden',
+					'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ),
+				),
 				403
 			);
 		}
 
-		$rule_id = $this->get_post_rule_id();
+		$rule_id = $this->get_post_rule_id( 'wbss_custom_user_agent_toggle' );
 		$rule    = Wbss_Custom_User_Agent_Rules::get_rule( $rule_id );
 		if ( '' === $rule_id || null === $rule ) {
 			wp_send_json_error(
-				array( 'code' => 'rule_not_found', 'message' => $this->get_error_messages()['rule_not_found'] ),
+				array(
+					'code'    => 'rule_not_found',
+					'message' => $this->get_error_messages()['rule_not_found'],
+				),
 				404
 			);
 		}
@@ -168,7 +160,10 @@ class Wbss_Custom_User_Agent_Admin {
 		$now_enabled = empty( $rule['enabled'] );
 		if ( ! Wbss_Custom_User_Agent_Rules::set_enabled( $rule_id, $now_enabled ) ) {
 			wp_send_json_error(
-				array( 'code' => 'save_failed', 'message' => $this->get_error_messages()['save_failed'] ),
+				array(
+					'code'    => 'save_failed',
+					'message' => $this->get_error_messages()['save_failed'],
+				),
 				500
 			);
 		}
@@ -176,7 +171,10 @@ class Wbss_Custom_User_Agent_Admin {
 		$updated_rule = Wbss_Custom_User_Agent_Rules::get_rule( $rule_id );
 		if ( null === $updated_rule ) {
 			wp_send_json_error(
-				array( 'code' => 'save_failed', 'message' => $this->get_error_messages()['save_failed'] ),
+				array(
+					'code'    => 'save_failed',
+					'message' => $this->get_error_messages()['save_failed'],
+				),
 				500
 			);
 		}
@@ -187,38 +185,36 @@ class Wbss_Custom_User_Agent_Admin {
 				'rule_id'    => $rule_id,
 				'rule_html'  => $this->get_rule_row_html( $updated_rule ),
 				'message'    => $now_enabled ? __( 'Custom User-Agent rule resumed.', 'webfydev-botsentry-security' ) : __( 'Custom User-Agent rule paused.', 'webfydev-botsentry-security' ),
-				'count_text' => sprintf( __( '%1$s rule(s) · %2$s active', 'webfydev-botsentry-security' ), number_format_i18n( count( $rules ) ), number_format_i18n( $this->count_enabled( $rules ) ) ),
+				'count_text' => $this->wbss_rule_counts( $rules ),
 			)
 		);
 	}
 
 	public function handle_delete_rule() {
 		$this->require_manage_options();
-		check_admin_referer( 'wbss_custom_user_agent_delete' );
 
-		$deleted = Wbss_Custom_User_Agent_Rules::delete_rule( $this->get_post_rule_id() );
-		$this->redirect_to_dashboard( array( 'wbss_ua_msg' => $deleted ? 'deleted' : 'rule_not_found' ) );
+		$deleted = Wbss_Custom_User_Agent_Rules::delete_rule( $this->get_post_rule_id( 'wbss_custom_user_agent_delete' ) );
+		$this->redirect_to_dashboard( $deleted ? array( 'wbss_ua_msg' => 'deleted' ) : array( 'wbss_ua_error' => 'rule_not_found' ) );
 	}
 
 	public function ajax_delete_rule() {
-		if ( ! check_ajax_referer( 'wbss_custom_user_agent_delete', '_wpnonce', false ) ) {
-			wp_send_json_error(
-				array( 'code' => 'invalid_nonce', 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
-				403
-			);
-		}
-
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error(
-				array( 'code' => 'forbidden', 'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ) ),
+				array(
+					'code'    => 'forbidden',
+					'message' => __( 'You do not have permission to manage custom User-Agent rules.', 'webfydev-botsentry-security' ),
+				),
 				403
 			);
 		}
 
-		$rule_id = $this->get_post_rule_id();
+		$rule_id = $this->get_post_rule_id( 'wbss_custom_user_agent_delete' );
 		if ( '' === $rule_id || ! Wbss_Custom_User_Agent_Rules::delete_rule( $rule_id ) ) {
 			wp_send_json_error(
-				array( 'code' => 'rule_not_found', 'message' => $this->get_error_messages()['rule_not_found'] ),
+				array(
+					'code'    => 'rule_not_found',
+					'message' => $this->get_error_messages()['rule_not_found'],
+				),
 				404
 			);
 		}
@@ -228,15 +224,13 @@ class Wbss_Custom_User_Agent_Admin {
 			array(
 				'rule_id'    => $rule_id,
 				'message'    => __( 'Custom User-Agent rule deleted.', 'webfydev-botsentry-security' ),
-				'count_text' => sprintf( __( '%1$s rule(s) · %2$s active', 'webfydev-botsentry-security' ), number_format_i18n( count( $rules ) ), number_format_i18n( $this->count_enabled( $rules ) ) ),
+				'count_text' => $this->wbss_rule_counts( $rules ),
 			)
 		);
 	}
 
 	public function render_fragment() {
 		$rules = Wbss_Custom_User_Agent_Rules::get_rules();
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -378,18 +372,20 @@ class Wbss_Custom_User_Agent_Admin {
 				<span id="wbss-rules-count">
 					<?php
 
-					echo esc_html( sprintf( __( '%1$s rule(s) · %2$s active', 'webfydev-botsentry-security' ), number_format_i18n( count( $rules ) ), number_format_i18n( $this->count_enabled( $rules ) ) ) );
+					echo esc_html( $this->wbss_rule_counts( $rules ) );
 					?>
 				</span>
 				<span id="wbss-ua-save-status" role="status" aria-live="polite"></span>
 			</div>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_notices() {
 
+		if ( ! isset( $_GET['wbss_notice'] ) || ! is_string( $_GET['wbss_notice'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['wbss_notice'] ) ), 'wbss_ua_notice' ) ) {
+			return;
+		}
 		$message = isset( $_GET['wbss_ua_msg'] ) && is_string( $_GET['wbss_ua_msg'] ) ? sanitize_text_field( wp_unslash( $_GET['wbss_ua_msg'] ) ) : '';
 		$error   = isset( $_GET['wbss_ua_error'] ) && is_string( $_GET['wbss_ua_error'] ) ? sanitize_text_field( wp_unslash( $_GET['wbss_ua_error'] ) ) : '';
 
@@ -400,7 +396,7 @@ class Wbss_Custom_User_Agent_Admin {
 			'paused'  => __( 'Custom User-Agent rule paused. It will not act on requests while paused.', 'webfydev-botsentry-security' ),
 			'resumed' => __( 'Custom User-Agent rule resumed.', 'webfydev-botsentry-security' ),
 		);
-		$error_messages = $this->get_error_messages();
+		$error_messages   = $this->get_error_messages();
 
 		if ( isset( $success_messages[ $message ] ) ) {
 			echo '<div class="notice notice-success is-dismissible" id="wbss-ua-notice-success"><p>' . esc_html( $success_messages[ $message ] ) . '</p></div>';
@@ -411,16 +407,16 @@ class Wbss_Custom_User_Agent_Admin {
 	}
 
 	private function render_rule_row( $rule ) {
-		$enabled      = ! empty( $rule['enabled'] );
-		$action       = isset( $rule['action'] ) && is_string( $rule['action'] ) ? $rule['action'] : 'monitor';
-		$match_type   = isset( $rule['match_type'] ) && 'exact' === $rule['match_type'] ? 'exact' : 'contains';
-		$detail       = $rule['value'] . ( ! empty( $rule['note'] ) ? ' · ' . $rule['note'] : '' );
+		$enabled    = ! empty( $rule['enabled'] );
+		$action     = isset( $rule['action'] ) && is_string( $rule['action'] ) ? $rule['action'] : 'monitor';
+		$match_type = isset( $rule['match_type'] ) && 'exact' === $rule['match_type'] ? 'exact' : 'contains';
+		$detail     = $rule['value'] . ( ! empty( $rule['note'] ) ? ' · ' . $rule['note'] : '' );
 
-		$edit_label = sprintf( __( 'Edit rule %s', 'webfydev-botsentry-security' ), $rule['name'] );
+		$edit_label = __( 'Edit rule:', 'webfydev-botsentry-security' ) . ' ' . $rule['name'];
 
-		$toggle_label = sprintf( $enabled ? __( 'Pause rule %s', 'webfydev-botsentry-security' ) : __( 'Resume rule %s', 'webfydev-botsentry-security' ), $rule['name'] );
+		$toggle_label = ( $enabled ? __( 'Pause rule:', 'webfydev-botsentry-security' ) : __( 'Resume rule:', 'webfydev-botsentry-security' ) ) . ' ' . $rule['name'];
 
-		$delete_label = sprintf( __( 'Delete rule %s', 'webfydev-botsentry-security' ), $rule['name'] );
+		$delete_label = __( 'Delete rule:', 'webfydev-botsentry-security' ) . ' ' . $rule['name'];
 		?>
 		<tr
 			data-wbss-rule-id="<?php echo esc_attr( $rule['id'] ); ?>"
@@ -444,7 +440,7 @@ class Wbss_Custom_User_Agent_Admin {
 				<?php echo esc_html( 'exact' === $match_type ? __( 'Exact', 'webfydev-botsentry-security' ) : __( 'Contains', 'webfydev-botsentry-security' ) ); ?>
 			</td>
 			<td>
-				<?php echo $this->action_badge( $action ); ?>
+				<?php echo wp_kses_post( $this->action_badge( $action ) ); ?>
 			</td>
 			<td class="wbss-rule-operation-column">
 				<div class="wbss-rule-operation">
@@ -486,18 +482,41 @@ class Wbss_Custom_User_Agent_Admin {
 		return '<span class="bs-badge bs-badge-' . esc_attr( $entry[0] ) . '">' . esc_html( $entry[1] ) . '</span>';
 	}
 
-	private function get_post_rule_id() {
+	private function get_post_rule_id( $action ) {
+		if ( ! wp_doing_ajax() ) {
+			check_admin_referer( $action );
+		} elseif ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
+			$this->wbss_nonce_error();
+		}
 		return isset( $_POST['wbss_ua_rule_id'] ) && is_string( $_POST['wbss_ua_rule_id'] ) ? sanitize_key( wp_unslash( $_POST['wbss_ua_rule_id'] ) ) : '';
 	}
 
+	private function wbss_nonce_error() {
+		wp_send_json_error(
+			array(
+				'code'    => 'invalid_nonce',
+				'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ),
+			),
+			403
+		);
+	}
+
 	private function save_submitted_rule() {
+		if ( ! wp_doing_ajax() ) {
+			check_admin_referer( 'wbss_custom_user_agent_save', isset( $_POST['wbss_ua_edit_nonce'] ) ? 'wbss_ua_edit_nonce' : '_wpnonce' );
+		} elseif ( ! check_ajax_referer( 'wbss_custom_user_agent_save', '_wpnonce', false ) ) {
+			$this->wbss_nonce_error();
+		}
 		$has_rule_id = isset( $_POST['wbss_ua_rule_id'] );
-		$rule_id     = $this->get_post_rule_id();
+		$rule_id     = $has_rule_id && is_string( $_POST['wbss_ua_rule_id'] ) ? sanitize_key( wp_unslash( $_POST['wbss_ua_rule_id'] ) ) : '';
 		if ( $has_rule_id && '' === $rule_id ) {
-			return array( 'success' => false, 'error' => 'rule_not_found' );
+			return array(
+				'success' => false,
+				'error'   => 'rule_not_found',
+			);
 		}
 
-		$input = array(
+		$input     = array(
 			'name'       => isset( $_POST['wbss_ua_name'] ) && is_string( $_POST['wbss_ua_name'] ) ? sanitize_text_field( wp_unslash( $_POST['wbss_ua_name'] ) ) : '',
 			'match_type' => isset( $_POST['wbss_ua_match_type'] ) && is_string( $_POST['wbss_ua_match_type'] ) ? sanitize_key( wp_unslash( $_POST['wbss_ua_match_type'] ) ) : '',
 			'value'      => isset( $_POST['wbss_ua_value'] ) && is_string( $_POST['wbss_ua_value'] ) ? sanitize_text_field( wp_unslash( $_POST['wbss_ua_value'] ) ) : '',
@@ -515,33 +534,62 @@ class Wbss_Custom_User_Agent_Admin {
 
 		if ( '' !== $rule_id ) {
 			if ( null === Wbss_Custom_User_Agent_Rules::get_rule( $rule_id ) ) {
-				return array( 'success' => false, 'error' => 'rule_not_found', 'rule_id' => $rule_id );
+				return array(
+					'success' => false,
+					'error'   => 'rule_not_found',
+					'rule_id' => $rule_id,
+				);
 			}
 			if ( ! Wbss_Custom_User_Agent_Rules::update_rule( $rule_id, $validated['rule'] ) ) {
-				return array( 'success' => false, 'error' => 'save_failed', 'rule_id' => $rule_id );
+				return array(
+					'success' => false,
+					'error'   => 'save_failed',
+					'rule_id' => $rule_id,
+				);
 			}
 			$rule = Wbss_Custom_User_Agent_Rules::get_rule( $rule_id );
 			if ( null === $rule ) {
-				return array( 'success' => false, 'error' => 'save_failed', 'rule_id' => $rule_id );
+				return array(
+					'success' => false,
+					'error'   => 'save_failed',
+					'rule_id' => $rule_id,
+				);
 			}
 
-			return array( 'success' => true, 'message' => 'updated', 'rule' => $rule );
+			return array(
+				'success' => true,
+				'message' => 'updated',
+				'rule'    => $rule,
+			);
 		}
 
 		if ( count( Wbss_Custom_User_Agent_Rules::get_rules() ) >= Wbss_Custom_User_Agent_Rules::MAX_RULES ) {
-			return array( 'success' => false, 'error' => 'rule_limit_reached' );
+			return array(
+				'success' => false,
+				'error'   => 'rule_limit_reached',
+			);
 		}
 
 		$new_id = Wbss_Custom_User_Agent_Rules::add_rule( $validated['rule'] );
 		if ( false === $new_id ) {
-			return array( 'success' => false, 'error' => 'save_failed' );
+			return array(
+				'success' => false,
+				'error'   => 'save_failed',
+			);
 		}
 		$rule = Wbss_Custom_User_Agent_Rules::get_rule( $new_id );
 		if ( null === $rule ) {
-			return array( 'success' => false, 'error' => 'save_failed' );
+			return array(
+				'success' => false,
+				'error'   => 'save_failed',
+			);
 		}
 
-		return array( 'success' => true, 'message' => 'added', 'rule' => $rule );
+		return array(
+			'success' => true,
+			'message' => 'added',
+			'rule'    => $rule,
+		);
 	}
 
 	private function get_error_messages() {
@@ -579,6 +627,10 @@ class Wbss_Custom_User_Agent_Admin {
 		return ob_get_clean();
 	}
 
+	private function wbss_rule_counts( $rules ) {
+		return __( 'Rules:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( count( $rules ) ) . ' · ' . __( 'Active:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $this->count_enabled( $rules ) );
+	}
+
 	private function count_enabled( $rules ) {
 		$count = 0;
 		foreach ( $rules as $rule ) {
@@ -597,6 +649,7 @@ class Wbss_Custom_User_Agent_Admin {
 	}
 
 	private function redirect_to_dashboard( $args ) {
+		$args['wbss_notice'] = wp_create_nonce( 'wbss_ua_notice' );
 		wp_safe_redirect(
 			add_query_arg(
 				$args,

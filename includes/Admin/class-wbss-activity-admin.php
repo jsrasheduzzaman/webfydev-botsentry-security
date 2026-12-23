@@ -69,34 +69,21 @@ final class Wbss_Activity_Admin {
 		wp_send_json_error( array( 'code' => 'activity_unavailable' ), $status );
 	}
 
-	private static function wbss_input( $key ) {
-		$value = $_POST[ $key ] ?? '';
-		if ( ! is_string( $value ) || strlen( $value ) > 400 ) {
-			self::wbss_invalid();
-		}
-		$value = wp_unslash( $value );
-		if ( sanitize_text_field( $value ) !== trim( $value ) ) {
-			self::wbss_invalid();
-		}
-		return trim( $value );
-	}
-
-	private static function wbss_date( $key ) {
-		$value = self::wbss_input( $key );
+	private static function wbss_date( $value ) {
 		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/D', $value ) ) {
 			self::wbss_invalid();
 		}
-		$date  = DateTimeImmutable::createFromFormat( '!Y-m-d', $value, wp_timezone() );
+		$date = DateTimeImmutable::createFromFormat( '!Y-m-d', $value, wp_timezone() );
 		if ( ! $date || $date->format( 'Y-m-d' ) !== $value ) {
 			self::wbss_invalid();
 		}
 		return $date;
 	}
 
-	private static function wbss_query( $settings ) {
+	private static function wbss_query_args( $settings, $input ) {
 		global $wpdb;
 		foreach ( self::wbss_filters() as $key => $choices ) {
-			$filters[ $key ] = self::wbss_input( $key );
+			$filters[ $key ] = $input[ $key ];
 			if ( ! isset( $choices[ $filters[ $key ] ] ) ) {
 				self::wbss_invalid();
 			}
@@ -106,40 +93,161 @@ final class Wbss_Activity_Admin {
 		$start = $now - min( $hours, 24, $settings['event_retention_hours'] ) * HOUR_IN_SECONDS;
 		$end   = $now;
 		if ( 'custom' === $filters['period'] ) {
-			$from = self::wbss_date( 'from' );
-			$to   = self::wbss_date( 'through' );
+			$from = self::wbss_date( $input['from'] );
+			$to   = self::wbss_date( $input['through'] );
 			if ( $from > $to ) {
 				self::wbss_invalid();
 			}
 			$start = max( $start, $from->getTimestamp() - 1 );
 			$end   = min( $end, $to->modify( '+1 day' )->getTimestamp() - 1 );
 		}
-		$sql  = 'SELECT * FROM %i WHERE logged > %d AND logged <= %d AND expires > %d';
-		$args = array( Wbss_Activity_Log::wbss_table(), $start, $end, $now );
-		foreach ( array( 'category', 'outcome' ) as $key ) {
-			if ( '' !== $filters[ $key ] ) {
-				$sql   .= ' AND %i = %s';
-				$args[] = $key;
-				$args[] = $filters[ $key ];
+		$provider = $input['provider'];
+		$term     = $input['term'];
+		$pattern  = '%' . $wpdb->esc_like( $term ) . '%';
+		$ip       = 'full' === $settings['ip_storage'] && filter_var( $term, FILTER_VALIDATE_IP ) ? Wbss_Settings::normalize_ip( $term ) : '';
+
+		return compact( 'start', 'end', 'now', 'filters', 'provider', 'term', 'pattern', 'ip' );
+	}
+
+	private static function wbss_ip_activity_context() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return new WP_Error( 'forbidden', __( 'You do not have permission to view IP activity.', 'webfydev-botsentry-security' ) );
+		}
+		if ( '1' !== get_option( Wbss_Activity_Log::SCHEMA ) ) {
+			return new WP_Error( 'activity_unavailable', __( 'Activity storage is unavailable.', 'webfydev-botsentry-security' ) );
+		}
+
+		$settings = Wbss_Settings::get_privacy_settings();
+		if ( 'full' !== $settings['ip_storage'] ) {
+			return array(
+				'available' => false,
+				'reason'    => 'privacy_limited',
+			);
+		}
+
+		$now   = time();
+		$hours = min( 24, max( 1, (int) $settings['event_retention_hours'] ) );
+		return array(
+			'available' => true,
+			'now'       => $now,
+			'start'     => $now - $hours * HOUR_IN_SECONDS,
+		);
+	}
+
+	public static function wbss_ip_event_counts( $ips ) {
+		global $wpdb;
+		$context = self::wbss_ip_activity_context();
+		if ( is_wp_error( $context ) ) {
+			return $context;
+		}
+		if ( empty( $context['available'] ) ) {
+			return array(
+				'available' => false,
+				'reason'    => $context['reason'],
+				'counts'    => array(),
+			);
+		}
+
+		if ( ! is_array( $ips ) || count( $ips ) > 2 * Wbss_Ip_Rules::MAX_RULES ) {
+			return new WP_Error( 'invalid_ip_list', __( 'The IP list is invalid.', 'webfydev-botsentry-security' ) );
+		}
+
+		$normalized = array();
+		foreach ( $ips as $ip ) {
+			$valid_ip = Wbss_Ip_Rules::validate_ip( $ip );
+			if ( '' === $valid_ip ) {
+				return new WP_Error( 'invalid_ip', __( 'The IP list contains an invalid address.', 'webfydev-botsentry-security' ) );
 			}
+			$normalized[] = $valid_ip;
 		}
-		$provider = self::wbss_input( 'provider' );
-		$term     = self::wbss_input( 'term' );
-		if ( '' !== $provider ) {
-			$sql   .= ' AND provider LIKE %s';
-			$args[] = '%' . $wpdb->esc_like( $provider ) . '%';
+		$normalized = array_values( array_unique( $normalized ) );
+		if ( empty( $normalized ) ) {
+			return array(
+				'available' => true,
+				'counts'    => array(),
+			);
 		}
-		if ( '' !== $term ) {
-			$sql   .= ' AND (rule_id LIKE %s OR provider LIKE %s';
-			$args[] = '%' . $wpdb->esc_like( $term ) . '%';
-			$args[] = '%' . $wpdb->esc_like( $term ) . '%';
-			if ( 'full' === $settings['ip_storage'] && filter_var( $term, FILTER_VALIDATE_IP ) ) {
-				$sql   .= " OR (privacy = 'full' AND visitor = %s)";
-				$args[] = Wbss_Settings::normalize_ip( $term );
+
+		$counts = array();
+		foreach ( $normalized as $visitor ) {
+			$cache_key = 'ip_count:' . md5( $visitor . '|' . $context['start'] . '|' . $context['now'] );
+			$count     = wp_cache_get( $cache_key, 'wbss_activity' );
+			if ( false === $count ) {
+				$count = (int) $wpdb->get_var(
+					$wpdb->prepare(
+						"SELECT COUNT(*) FROM %i WHERE visitor = %s AND privacy = 'full' AND logged > %d AND logged <= %d AND expires > %d",
+						Wbss_Activity_Log::wbss_table(),
+						$visitor,
+						$context['start'],
+						$context['now'],
+						$context['now']
+					)
+				);
+				if ( $wpdb->last_error ) {
+					return new WP_Error( 'activity_query_failed', __( 'Could not load recent IP activity counts.', 'webfydev-botsentry-security' ) );
+				}
+				wp_cache_set( $cache_key, $count, 'wbss_activity', 300 );
 			}
-			$sql .= ')';
+			$counts[ $visitor ] = $count;
 		}
-		return array( $sql, $args );
+		return array(
+			'available' => true,
+			'counts'    => $counts,
+		);
+	}
+
+	public static function wbss_ip_history( $ip ) {
+		global $wpdb;
+		$context = self::wbss_ip_activity_context();
+		if ( is_wp_error( $context ) ) {
+			return $context;
+		}
+		if ( empty( $context['available'] ) ) {
+			return array(
+				'available' => false,
+				'reason'    => $context['reason'],
+				'events'    => array(),
+			);
+		}
+
+		$ip = Wbss_Ip_Rules::validate_ip( $ip );
+		if ( '' === $ip ) {
+			return new WP_Error( 'invalid_ip', __( 'Enter a valid IP address.', 'webfydev-botsentry-security' ) );
+		}
+
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT logged, category, rule_id, provider, outcome, path, verb FROM %i WHERE visitor = %s AND privacy = 'full' AND logged > %d AND logged <= %d AND expires > %d ORDER BY id DESC LIMIT %d",
+				Wbss_Activity_Log::wbss_table(),
+				$ip,
+				$context['start'],
+				$context['now'],
+				$context['now'],
+				20
+			),
+			ARRAY_A
+		);
+		if ( $wpdb->last_error ) {
+			return new WP_Error( 'activity_query_failed', __( 'Could not load recent IP activity.', 'webfydev-botsentry-security' ) );
+		}
+
+		$events = array();
+		foreach ( $rows as $row ) {
+			$events[] = array(
+				'logged'   => (int) $row['logged'],
+				'category' => sanitize_key( $row['category'] ),
+				'rule_id'  => sanitize_text_field( $row['rule_id'] ),
+				'provider' => sanitize_text_field( $row['provider'] ),
+				'outcome'  => sanitize_key( $row['outcome'] ),
+				'path'     => sanitize_text_field( $row['path'] ),
+				'verb'     => sanitize_key( $row['verb'] ),
+			);
+		}
+
+		return array(
+			'available' => true,
+			'events'    => $events,
+		);
 	}
 
 	public static function wbss_handle() {
@@ -150,39 +258,70 @@ final class Wbss_Activity_Admin {
 		if ( '1' !== get_option( Wbss_Activity_Log::SCHEMA ) ) {
 			self::wbss_invalid( 503 );
 		}
+		$input = array();
+		foreach ( array_merge( array_keys( self::wbss_filters() ), array( 'action', 'task', 'before', 'from', 'through', 'provider', 'term' ) ) as $key ) {
+			if ( isset( $_POST[ $key ] ) && ! is_string( $_POST[ $key ] ) ) {
+				self::wbss_invalid();
+			}
+			$value = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+			if ( strlen( $value ) > 400 || ( isset( $_POST[ $key ] ) && wp_slash( $value ) !== $_POST[ $key ] ) ) {
+				self::wbss_invalid();
+			}
+			$input[ $key ] = $value;
+		}
 		$csv = 'admin_post_wbss_activity_csv' === current_action();
-		if ( self::wbss_input( 'action' ) !== ( $csv ? 'wbss_activity_csv' : 'wbss_activity' ) ) {
+		if ( $input['action'] !== ( $csv ? 'wbss_activity_csv' : 'wbss_activity' ) ) {
 			self::wbss_invalid();
 		}
-		$task = self::wbss_input( 'task' );
+		$task = $input['task'];
 		if ( '' !== $task && ( $csv || 'delete_all' !== $task ) ) {
 			self::wbss_invalid();
 		}
 		if ( 'delete_all' === $task ) {
-			if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Wbss_Activity_Log::wbss_table() ) ) ) {
-				self::wbss_invalid( 500 );
-			}
-			if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', Wbss_Overview::wbss_table() ) ) ) {
-				self::wbss_invalid( 500 );
+			foreach ( array( Wbss_Activity_Log::wbss_table(), Wbss_Overview::wbss_table() ) as $table ) {
+				if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table ) ) ) {
+					self::wbss_invalid( 500 );
+				}
 			}
 			wp_send_json_success( __( 'Activity and Overview statistics cleared.', 'webfydev-botsentry-security' ) );
 		}
 		$settings = Wbss_Settings::get_privacy_settings();
-		list( $sql, $args ) = self::wbss_query( $settings );
-		$cursor = $csv ? '' : self::wbss_input( 'before' );
+		$args     = self::wbss_query_args( $settings, $input );
+		$cursor   = $csv ? '' : $input['before'];
 		if ( '' !== $cursor && ! preg_match( '/^[1-9][0-9]{0,17}$/D', $cursor ) ) {
 			self::wbss_invalid();
 		}
 		$limit = $csv ? 250 : 26;
 		do {
-			$query  = $sql;
-			$params = $args;
-			if ( '' !== $cursor ) {
-				$query   .= ' AND id < %d';
-				$params[] = $cursor;
-			}
-			$params[] = $limit;
-			$rows     = $wpdb->get_results( $wpdb->prepare( $query . ' ORDER BY id DESC LIMIT %d', $params ), ARRAY_A );
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT * FROM %i WHERE logged > %d AND logged <= %d AND expires > %d
+					AND (%s = '' OR category = %s)
+					AND (%s = '' OR outcome = %s)
+					AND (%s = '' OR provider LIKE %s)
+					AND (%s = '' OR rule_id LIKE %s OR provider LIKE %s OR (%s <> '' AND privacy = 'full' AND visitor = %s))
+					AND (%d = 0 OR id < %d) ORDER BY id DESC LIMIT %d",
+					Wbss_Activity_Log::wbss_table(),
+					$args['start'],
+					$args['end'],
+					$args['now'],
+					$args['filters']['category'],
+					$args['filters']['category'],
+					$args['filters']['outcome'],
+					$args['filters']['outcome'],
+					$args['provider'],
+					'%' . $wpdb->esc_like( $args['provider'] ) . '%',
+					$args['term'],
+					$args['pattern'],
+					$args['pattern'],
+					$args['ip'],
+					$args['ip'],
+					$cursor,
+					$cursor,
+					$limit
+				),
+				ARRAY_A
+			);
 			if ( $wpdb->last_error ) {
 				if ( isset( $stream ) ) {
 					exit;
@@ -205,8 +344,8 @@ final class Wbss_Activity_Admin {
 				self::wbss_csv( $stream, self::wbss_fields( $row, $settings['ip_storage'] ) );
 				$cursor = $row['id'];
 			}
-		} while ( count( $rows ) === $limit && ! connection_aborted() );
-		fclose( $stream );
+			$batch_size = count( $rows );
+		} while ( $limit === $batch_size && ! connection_aborted() );
 		exit;
 	}
 
@@ -260,7 +399,10 @@ final class Wbss_Activity_Admin {
 		} elseif ( 0 === strpos( $row['rule_id'], 'custom:' ) ) {
 			$reason = __( 'User-Agent matched a custom rule.', 'webfydev-botsentry-security' );
 		}
-		$status = array( 'blocked' => 'brute_force' === $row['category'] ? '' : ' (403)', 'limited' => ' (429)' );
+		$status = array(
+			'blocked' => 'brute_force' === $row['category'] ? '' : ' (403)',
+			'limited' => ' (429)',
+		);
 		return array(
 			wp_date( 'Y-m-d H:i:s T P', (int) $row['logged'] ),
 			$visitor,
@@ -278,29 +420,34 @@ final class Wbss_Activity_Admin {
 
 	private static function wbss_history( $rows, $settings ) {
 		$columns = self::wbss_columns();
-		$colors  = array( 'allowed' => 'green', 'monitored' => 'amber', 'blocked' => 'red', 'limited' => 'red' );
+		$colors  = array(
+			'allowed'   => 'green',
+			'monitored' => 'amber',
+			'blocked'   => 'red',
+			'limited'   => 'red',
+		);
 		?>
 		<p><?php echo esc_html( $settings['logging_enabled'] ? __( 'Logging enabled.', 'webfydev-botsentry-security' ) : __( 'Logging disabled. Only previously recorded matches are shown.', 'webfydev-botsentry-security' ) ); ?>
-		<?php echo esc_html( sprintf( __( 'Local event retention: %d hour(s). Longer ranges only include retained events, not dashboard totals. IP addresses can identify visitors. Manage collection in Settings → Privacy & Logs.', 'webfydev-botsentry-security' ), $settings['event_retention_hours'] ) ); ?></p>
+		<?php echo esc_html( __( 'Local event retention (hours):', 'webfydev-botsentry-security' ) . ' ' . $settings['event_retention_hours'] . '. ' . __( 'Longer ranges only include retained events, not dashboard totals. IP addresses can identify visitors. Manage collection in Settings → Privacy & Logs.', 'webfydev-botsentry-security' ) ); ?></p>
 		<?php if ( ! $rows ) : ?>
 			<p><?php esc_html_e( 'No retained rule matches for these filters.', 'webfydev-botsentry-security' ); ?></p>
 		<?php else : ?>
 		<div class="bs-table-wrap"><table class="bs-table"><thead><tr>
-		<?php foreach ( array_slice( $columns, 0, 7 ) as $column ) : ?>
+			<?php foreach ( array_slice( $columns, 0, 7 ) as $column ) : ?>
 			<th scope="col"><?php echo esc_html( $column ); ?></th>
 		<?php endforeach; ?>
 		<th scope="col"><?php esc_html_e( 'Details', 'webfydev-botsentry-security' ); ?></th></tr></thead><tbody>
-		<?php foreach ( array_slice( $rows, 0, 25 ) as $row ) : ?>
-			<?php $fields = self::wbss_fields( $row, $settings['ip_storage'] ); ?>
+			<?php foreach ( array_slice( $rows, 0, 25 ) as $row ) : ?>
+				<?php $fields = self::wbss_fields( $row, $settings['ip_storage'] ); ?>
 			<tr>
-			<?php foreach ( array_slice( $fields, 0, 7 ) as $index => $field ) : ?>
+				<?php foreach ( array_slice( $fields, 0, 7 ) as $index => $field ) : ?>
 				<td data-label="<?php echo esc_attr( $columns[ $index ] ); ?>"><span class="<?php echo esc_attr( 5 === $index ? 'bs-badge bs-badge-' . $colors[ $row['outcome'] ] : '' ); ?>"><?php echo esc_html( $field ); ?></span></td>
 			<?php endforeach; ?>
 			<td><button type="button" class="bs-small-button" data-wbss-open><?php esc_html_e( 'Details', 'webfydev-botsentry-security' ); ?></button>
 			<dialog aria-label="<?php esc_attr_e( 'Event details', 'webfydev-botsentry-security' ); ?>">
 			<button class="bs-outline-button" type="button" data-wbss-close><?php esc_html_e( 'Close', 'webfydev-botsentry-security' ); ?></button>
 			<dl>
-			<?php foreach ( $fields as $index => $field ) : ?>
+				<?php foreach ( $fields as $index => $field ) : ?>
 				<dt><?php echo esc_html( $columns[ $index ] ); ?></dt>
 				<dd><?php if ( 10 === $index && strlen( $field ) > 80 ) : ?>
 					<details><summary><?php echo esc_html( wp_html_excerpt( $field, 80, '…' ) ); ?></summary><?php echo esc_html( $field ); ?></details>
@@ -309,7 +456,7 @@ final class Wbss_Activity_Admin {
 				<?php endif; ?></dd>
 			<?php endforeach; ?>
 			</dl>
-			<?php if ( 'full' === $settings['ip_storage'] && 'full' === $row['privacy'] && filter_var( $fields[1], FILTER_VALIDATE_IP ) && class_exists( 'Wbss_Ip_Rules' ) && current_user_can( 'manage_options' ) ) : ?>
+				<?php if ( 'full' === $settings['ip_storage'] && 'full' === $row['privacy'] && filter_var( $fields[1], FILTER_VALIDATE_IP ) && class_exists( 'Wbss_Ip_Rules' ) && current_user_can( 'manage_options' ) ) : ?>
 				<p><?php esc_html_e( 'Review and save this rule in IP Management.', 'webfydev-botsentry-security' ); ?></p>
 				<button type="button" class="bs-outline-button" data-ip="<?php echo esc_attr( $fields[1] ); ?>" data-list="allow"><?php esc_html_e( 'Allow this IP', 'webfydev-botsentry-security' ); ?></button>
 				<button type="button" class="bs-danger-button" data-ip="<?php echo esc_attr( $fields[1] ); ?>" data-list="block"><?php esc_html_e( 'Block this IP', 'webfydev-botsentry-security' ); ?></button>

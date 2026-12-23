@@ -121,8 +121,6 @@ class Wbss_Hardening_Admin {
 
 	public function render_xmlrpc_fragment() {
 		$settings = Wbss_Hardening_Settings::get_xmlrpc_settings();
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -133,7 +131,7 @@ class Wbss_Hardening_Admin {
 					</div>
 					<p><?php esc_html_e( 'Two separate, opt-in controls. The xmlrpc.php endpoint itself is never disabled by this module.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-hardening-xmlrpc-badge"><?php echo $this->render_xmlrpc_badge( $settings ); ?></span>
+				<span id="wbss-hardening-xmlrpc-badge"><?php echo wp_kses_post( $this->render_xmlrpc_badge( $settings ) ); ?></span>
 			</div>
 
 			<div class="bs-info-note">
@@ -169,14 +167,11 @@ class Wbss_Hardening_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_headers_fragment() {
 		$settings = Wbss_Hardening_Settings::get_headers_settings();
 		$detected = $this->detect_existing_headers();
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -187,7 +182,7 @@ class Wbss_Hardening_Admin {
 					</div>
 					<p><?php esc_html_e( 'Opt-in browser security headers. Existing headers set by your host, CDN or another plugin are detected and never overwritten.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-hardening-headers-badge"><?php echo $this->render_headers_badge( $settings ); ?></span>
+				<span id="wbss-hardening-headers-badge"><?php echo wp_kses_post( $this->render_headers_badge( $settings ) ); ?></span>
 			</div>
 
 			<div class="bs-info-note">
@@ -196,7 +191,7 @@ class Wbss_Hardening_Admin {
 			</div>
 
 			<div id="wbss-hardening-headers-detected">
-				<?php echo $this->render_headers_detection_note( $detected ); ?>
+				<?php echo wp_kses_post( $this->render_headers_detection_note( $detected ) ); ?>
 			</div>
 
 			<form id="wbss-hardening-headers-form" class="wbss-hardening-form">
@@ -236,14 +231,11 @@ class Wbss_Hardening_Admin {
 			</form>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	public function render_file_editor_fragment() {
-		$settings          = Wbss_Hardening_Settings::get_file_editor_settings();
+		$settings         = Wbss_Hardening_Settings::get_file_editor_settings();
 		$constant_defined = Wbss_File_Editor_Control::is_disallowed_by_constant();
-
-		ob_start();
 		?>
 		<div class="bs-panel">
 			<div class="bs-crawler-intro">
@@ -254,7 +246,7 @@ class Wbss_Hardening_Admin {
 					</div>
 					<p><?php esc_html_e( 'Reduce the risk of code edits from the WordPress dashboard. Plugin and theme updates and installation workflows are not affected.', 'webfydev-botsentry-security' ); ?></p>
 				</div>
-				<span id="wbss-hardening-file-editor-badge"><?php echo $this->render_file_editor_badge(); ?></span>
+				<span id="wbss-hardening-file-editor-badge"><?php echo wp_kses_post( $this->render_file_editor_badge() ); ?></span>
 			</div>
 
 			<?php if ( $constant_defined ) : ?>
@@ -265,7 +257,7 @@ class Wbss_Hardening_Admin {
 			<?php else : ?>
 				<div class="bs-info-note">
 					<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'No DISALLOW_FILE_EDIT constant was found in wp-config.php. When enabled, BotSentry defines the constant at runtime so the built-in plugin and theme editors are blocked. This is reversible at any time and does not affect updates or installations.', 'webfydev-botsentry-security' ); ?></span>
+					<span><?php esc_html_e( 'When enabled, BotSentry denies access to the built-in WordPress file editors. It does not change wp-config.php or block updates and installations.', 'webfydev-botsentry-security' ); ?></span>
 				</div>
 
 				<form id="wbss-hardening-file-editor-form" class="wbss-hardening-form">
@@ -290,7 +282,6 @@ class Wbss_Hardening_Admin {
 			<?php endif; ?>
 		</div>
 		<?php
-		return ob_get_clean();
 	}
 
 	private function detect_existing_headers() {
@@ -310,56 +301,53 @@ class Wbss_Hardening_Admin {
 			return '<div class="bs-info-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>' . esc_html__( 'No conflicting headers were detected in this response yet.', 'webfydev-botsentry-security' ) . '</span></div>';
 		}
 
-		return '<div class="bs-info-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>' . esc_html( sprintf(
-			__( 'Already present in this response: %1$s. BotSentry will never overwrite these headers.', 'webfydev-botsentry-security' ),
-			implode( ', ', $detected )
-		) ) . '</span></div>';
+		return '<div class="bs-info-note"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span>' . esc_html(
+			__( 'BotSentry will not overwrite these existing headers:', 'webfydev-botsentry-security' ) . ' ' . implode( ', ', $detected )
+		) . '</span></div>';
 	}
 
 	private function render_xmlrpc_badge( $settings ) {
 		$count = 0;
 
 		if ( ! empty( $settings['restrict_methods'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['disable_pingbacks'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( 0 === $count ) {
 			return '<span class="bs-badge bs-badge-neutral">' . esc_html__( 'Default behaviour', 'webfydev-botsentry-security' ) . '</span>';
 		}
 
-		return '<span class="bs-badge bs-badge-amber">' . esc_html( sprintf(
-			_n( '%d control active', '%d controls active', $count, 'webfydev-botsentry-security' ),
-			$count
-		) ) . '</span>';
+		return '<span class="bs-badge bs-badge-amber">' . esc_html(
+			__( 'Active controls:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $count )
+		) . '</span>';
 	}
 
 	private function render_headers_badge( $settings ) {
 		$count = 0;
 
 		if ( ! empty( $settings['nosniff'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['referrer_policy'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['frame_options'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( 0 === $count ) {
 			return '<span class="bs-badge bs-badge-neutral">' . esc_html__( 'No headers added', 'webfydev-botsentry-security' ) . '</span>';
 		}
 
-		return '<span class="bs-badge bs-badge-amber">' . esc_html( sprintf(
-			_n( '%d header active', '%d headers active', $count, 'webfydev-botsentry-security' ),
-			$count
-		) ) . '</span>';
+		return '<span class="bs-badge bs-badge-amber">' . esc_html(
+			__( 'Active headers:', 'webfydev-botsentry-security' ) . ' ' . number_format_i18n( $count )
+		) . '</span>';
 	}
 
 	private function render_file_editor_badge() {
@@ -378,14 +366,20 @@ class Wbss_Hardening_Admin {
 
 	private function send_nonce_error() {
 		wp_send_json_error(
-			array( 'code' => 'invalid_nonce', 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
+			array(
+				'code'    => 'invalid_nonce',
+				'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ),
+			),
 			403
 		);
 	}
 
 	private function send_forbidden_error() {
 		wp_send_json_error(
-			array( 'code' => 'forbidden', 'message' => __( 'You do not have permission to manage WordPress hardening.', 'webfydev-botsentry-security' ) ),
+			array(
+				'code'    => 'forbidden',
+				'message' => __( 'You do not have permission to manage WordPress hardening.', 'webfydev-botsentry-security' ),
+			),
 			403
 		);
 	}

@@ -5,9 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Wbss_Rate_Limiting_Settings {
 
-	const OPTION = 'wbss_rate_limiting_settings';
-	const MIN_WINDOW = 10;
-	const MAX_WINDOW = 3600;
+	const OPTION       = 'wbss_rate_limiting_settings';
+	const MIN_WINDOW   = 10;
+	const MAX_WINDOW   = 3600;
 	const MIN_REQUESTS = 10;
 	const MAX_REQUESTS = 100000;
 
@@ -63,7 +63,7 @@ class Wbss_Rate_Limiting_Settings {
 			$settings['max_requests']   = $presets[ $settings['preset'] ]['max_requests'];
 		} else {
 			$settings['preset'] = 'custom';
-			$settings = self::clamp_custom_values( $settings );
+			$settings           = self::clamp_custom_values( $settings );
 		}
 
 		return $settings;
@@ -104,7 +104,7 @@ class Wbss_Rate_Limiting_Settings {
 	}
 
 	public static function save_settings( $settings ) {
-		update_option( self::OPTION, $settings );
+		update_option( self::OPTION, self::sanitize_settings( $settings ) );
 		return self::get_settings();
 	}
 

@@ -36,7 +36,6 @@ class Wbss_Custom_User_Agent_Enforcement {
 			remove_action( 'init', array( 'Wbss_Ai_Crawler_Enforcement', 'maybe_block_request' ), 0 );
 			remove_action( 'init', array( 'Wbss_Search_Engine_Enforcement', 'maybe_block_request' ), 0 );
 		}
-
 	}
 
 	private static function is_exempt_request() {

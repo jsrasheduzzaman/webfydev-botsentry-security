@@ -42,10 +42,6 @@ wp_clear_scheduled_hook( 'wbss_activity_cleanup' );
 wp_clear_scheduled_hook( 'wbss_activity_backlog' );
 delete_option( 'wbss_activity_schema' );
 delete_option( 'wbss_overview_schema' );
-$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wbss_overview' ) );
-$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'wbss_activity_log' ) );
-$wbss_rate_counters_table = $wpdb->prefix . 'wbss_rate_counters';
-$wpdb->query( "DROP TABLE IF EXISTS {$wbss_rate_counters_table}" );
-
-$wbss_scan_findings_table = $wpdb->prefix . 'wbss_scan_findings';
-$wpdb->query( "DROP TABLE IF EXISTS {$wbss_scan_findings_table}" );
+foreach ( array( 'wbss_overview', 'wbss_activity_log', 'wbss_rate_counters', 'wbss_scan_findings' ) as $wbss_table ) {
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $wbss_table ) );
+}

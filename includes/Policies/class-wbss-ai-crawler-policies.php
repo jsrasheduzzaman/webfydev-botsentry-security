@@ -5,9 +5,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Wbss_Ai_Crawler_Policies {
 
-	const OPTION = 'wbss_ai_crawler_policies';
+	const OPTION                   = 'wbss_ai_crawler_policies';
 	const ENABLED_PROVIDERS_OPTION = 'wbss_ai_crawler_providers_enabled';
-	const ENABLED_OPTION = 'wbss_ai_crawler_rules_enabled';
+	const ENABLED_OPTION           = 'wbss_ai_crawler_rules_enabled';
 
 	public static function get_actions() {
 		return array( 'allow', 'monitor', 'block' );

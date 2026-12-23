@@ -58,11 +58,11 @@ class Wbss_Xmlrpc_Controls {
 		$count    = 0;
 
 		if ( ! empty( $settings['restrict_methods'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['disable_pingbacks'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		return $count;

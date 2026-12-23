@@ -51,6 +51,15 @@ final class Wbss_Firewall {
 		return $first;
 	}
 
+	private static function wbss_match_request( $server, $config ) {
+		if ( ! isset( $server['REQUEST_METHOD'], $server['REQUEST_URI'] ) || ! is_string( $server['REQUEST_METHOD'] ) || ! is_string( $server['REQUEST_URI'] ) ) {
+			return '';
+		}
+		$method = sanitize_text_field( wp_unslash( $server['REQUEST_METHOD'] ) );
+		$uri    = sanitize_text_field( wp_unslash( substr( $server['REQUEST_URI'], 0, 16384 ) ) );
+		return self::wbss_match( $method, $uri, $config );
+	}
+
 	public static function wbss_inspect( $wp ) {
 		$config = self::wbss_settings();
 		if ( ! $config['enabled'] || is_admin() || wp_doing_ajax() || wp_doing_cron() || current_user_can( 'manage_options' ) || isset( $wp->query_vars['rest_route'] ) || in_array( $GLOBALS['pagenow'] ?? '', array( 'wp-login.php', 'xmlrpc.php', 'wp-cron.php' ), true ) ) {
@@ -63,12 +72,7 @@ final class Wbss_Firewall {
 		if ( '' !== $ip && Wbss_Ip_Rules::is_listed( 'allow', $ip ) ) {
 			return;
 		}
-		$method = $_SERVER['REQUEST_METHOD'] ?? '';
-		$uri    = $_SERVER['REQUEST_URI'] ?? '';
-		if ( ! is_string( $method ) || ! is_string( $uri ) ) {
-			return;
-		}
-		$rule = self::wbss_match( $method, wp_unslash( substr( $uri, 0, 8192 ) ), $config );
+		$rule = self::wbss_match_request( Wbss_Settings::wbss_sanitized_server(), $config );
 		if ( '' === $rule ) {
 			return;
 		}

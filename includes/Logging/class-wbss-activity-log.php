@@ -14,10 +14,13 @@ final class Wbss_Activity_Log {
 		add_action( 'wbss_login_signal', array( __CLASS__, 'wbss_login' ) );
 		add_action( 'wbss_activity_match', array( __CLASS__, 'wbss_match' ), 10, 3 );
 		foreach ( array( 'ip_allowed', 'ip_blocked', 'rate_monitored', 'rate_limited' ) as $event ) {
-			add_action( 'wbss_traffic_control_' . $event, static function ( $ip ) use ( $event ) {
-				$rate = 0 === strpos( $event, 'rate_' );
-				self::wbss_record( $rate ? 'rate_limit' : 'other', $event, $rate ? 'Rate limit' : 'Manual IP rule', explode( '_', $event, 2 )[1], $ip );
-			} );
+			add_action(
+				'wbss_traffic_control_' . $event,
+				static function ( $ip ) use ( $event ) {
+					$rate = 0 === strpos( $event, 'rate_' );
+					self::wbss_record( $rate ? 'rate_limit' : 'other', $event, $rate ? 'Rate limit' : 'Manual IP rule', explode( '_', $event, 2 )[1], $ip );
+				}
+			);
 		}
 	}
 
@@ -32,7 +35,8 @@ final class Wbss_Activity_Log {
 			$table   = self::wbss_table();
 			$charset = $wpdb->get_charset_collate();
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
-			dbDelta( "CREATE TABLE {$table} (
+			dbDelta(
+				"CREATE TABLE {$table} (
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				logged bigint(20) unsigned NOT NULL,
 				expires bigint(20) unsigned NOT NULL,
@@ -50,8 +54,9 @@ final class Wbss_Activity_Log {
 				KEY expires (expires),
 				KEY category (category,logged),
 				KEY outcome (outcome,logged)
-			) {$charset};" );
-			if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
+			) {$charset};"
+			);
+			if ( ! wbss_table_exists( $table ) ) {
 				return;
 			}
 			update_option( self::SCHEMA, '1' );
@@ -76,7 +81,11 @@ final class Wbss_Activity_Log {
 	}
 
 	public static function wbss_match( $source, $rule, $action ) {
-		$actions = array( 'allow' => 'allowed', 'monitor' => 'monitored', 'block' => 'blocked' );
+		$actions = array(
+			'allow'   => 'allowed',
+			'monitor' => 'monitored',
+			'block'   => 'blocked',
+		);
 		if ( ! isset( $actions[ $action ], $rule['id'], $rule['name'] ) ) {
 			return;
 		}
@@ -102,10 +111,23 @@ final class Wbss_Activity_Log {
 		}
 	}
 
+	private static function wbss_safe_agent( $server ) {
+		if ( ! isset( $server['HTTP_USER_AGENT'] ) || ! is_string( $server['HTTP_USER_AGENT'] ) ) {
+			return '';
+		}
+		$agent = substr( wp_unslash( $server['HTTP_USER_AGENT'] ), 0, 512 );
+		$agent = preg_replace( '~https?://\S+~i', '[URL]', $agent );
+		if ( preg_match( '~[?=#@%]|cookie|bearer|basic |auth|passw|secret|token|nonce|api.?key|session|credentials|[a-z0-9_-]{32}|\d+\.\d+\.\d+\.\d+|:~i', $agent ) ) {
+			$agent = '[redacted]';
+		}
+		return sanitize_text_field( $agent );
+	}
+
 	private static function wbss_record( $category, $rule, $name, $result, $ip ) {
 		global $wpdb;
+		$server = Wbss_Settings::wbss_sanitized_server();
 		$login = in_array( $category, array( 'brute_force', 'honeypot' ), true );
-		if ( ! $login && ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || isset( $_POST['wbss_probe'] ) ) ) {
+		if ( ! $login && ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || ( isset( $_POST['wbss_probe'] ) && is_string( $_POST['wbss_probe'] ) && current_user_can( 'manage_options' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wbss_probe'] ) ), 'wbss_probe' ) ) ) ) {
 			return;
 		}
 		$options = Wbss_Settings::get_privacy_settings();
@@ -118,16 +140,11 @@ final class Wbss_Activity_Log {
 		if ( '' !== $ip && 'full' !== $mode ) {
 			$ip = 'hash' === $mode ? hash_hmac( 'sha256', $ip, wp_salt( 'auth' ) ) : wp_privacy_anonymize_ip( $ip );
 		}
-		$uri   = ! $login && isset( $_SERVER['REQUEST_URI'] ) && is_string( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '';
-		$path  = preg_split( '/[?#]/', substr( $uri, 0, 256 ), 2 )[0];
-		$agent = ! $login && isset( $_SERVER['HTTP_USER_AGENT'] ) && is_string( $_SERVER['HTTP_USER_AGENT'] ) ? wp_unslash( substr( $_SERVER['HTTP_USER_AGENT'], 0, 512 ) ) : '';
-		$verb  = $_SERVER['REQUEST_METHOD'] ?? '';
+		$path  = $login ? '' : Wbss_Settings::wbss_request_path( $server );
+		$agent = $login ? '' : self::wbss_safe_agent( $server );
+		$verb  = isset( $server['REQUEST_METHOD'] ) ? $server['REQUEST_METHOD'] : '';
 		if ( ! preg_match( '~^/[a-zA-Z0-9_./-]{0,254}$~D', $path ) || preg_match( '~token|secret|passw|reset|nonce|auth|api.?key|session|credentials|order-pay|order-received|webhook|[a-z0-9_-]{32}|\d+\.\d+\.\d+\.\d+~i', $path ) ) {
 			$path = '/[redacted]';
-		}
-		$agent = preg_replace( '~https?://\S+~i', '[URL]', $agent );
-		if ( preg_match( '~[?=#@%]|cookie|bearer|basic |auth|passw|secret|token|nonce|api.?key|session|credentials|[a-z0-9_-]{32}|\d+\.\d+\.\d+\.\d+|:~i', $agent ) ) {
-			$agent = '[redacted]';
 		}
 		$now = time();
 		$old = $wpdb->suppress_errors();
@@ -144,7 +161,7 @@ final class Wbss_Activity_Log {
 				'privacy'  => $mode,
 				'path'     => $login ? '[login]' : $path,
 				'verb'     => in_array( $verb, array( 'GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS' ), true ) ? $verb : 'OTHER',
-				'agent'    => sanitize_text_field( $agent ),
+				'agent'    => $agent,
 			)
 		);
 		$wpdb->suppress_errors( $old );

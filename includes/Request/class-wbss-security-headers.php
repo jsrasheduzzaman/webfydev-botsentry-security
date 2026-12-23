@@ -55,15 +55,15 @@ class Wbss_Security_Headers {
 		$count    = 0;
 
 		if ( ! empty( $settings['nosniff'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['referrer_policy'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		if ( ! empty( $settings['frame_options'] ) ) {
-			$count++;
+			++$count;
 		}
 
 		return $count;

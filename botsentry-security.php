@@ -1,15 +1,16 @@
 <?php
 /**
  * Plugin Name: Webfydev BotSentry Security
- * Description: A beginner-friendly anti-bot and WordPress security dashboard. Overview reports local security activity; AI Crawler Rules, Search Engine Rules, Custom User-Agent Rules, Traffic Control, WordPress Hardening, the Manual Malware Scanner and the General & Privacy settings are live and save real options.
- * Version:     1.4.0
+ * Plugin URI:  https://webfydev.com/products/plugins/botsentry-security/
+ * Description: Manage crawlers, protect logins, limit requests, scan files and review local security events in WordPress.
+ * Version:     1.0.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
- * Author:      BotSentry Security
+ * Author:      Webfydev
+ * Author URI:  https://webfydev.com/
  * License:     GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: webfydev-botsentry-security
- * Domain Path: /languages
  *
  * @package Webfydev\BotSentrySecurity
  */
@@ -18,10 +19,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'BOTSENTRY_VERSION', '1.4.0' );
+define( 'BOTSENTRY_VERSION', '1.0.0' );
 define( 'BOTSENTRY_PLUGIN_FILE', __FILE__ );
 define( 'BOTSENTRY_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'BOTSENTRY_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+
+function wbss_table_exists( $table ) {
+	global $wpdb;
+	$cache_key = 'table_exists:' . md5( $table );
+	$exists    = wp_cache_get( $cache_key, 'wbss_schema' );
+	if ( false === $exists ) {
+		$exists = $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+		wp_cache_set( $cache_key, $exists, 'wbss_schema', HOUR_IN_SECONDS );
+	}
+	return $exists;
+}
 
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Catalog/class-wbss-ai-crawler-catalog.php';
 require_once BOTSENTRY_PLUGIN_DIR . 'includes/Policies/class-wbss-ai-crawler-policies.php';
@@ -82,8 +94,8 @@ add_action( 'admin_post_wbss_activity_csv', array( 'Wbss_Activity_Admin', 'wbss_
 
 function botsentry_register_admin_menu() {
 	add_menu_page(
-		__( 'BotSentry Security', 'botsentry-security' ),
-		__( 'BotSentry', 'botsentry-security' ),
+		__( 'BotSentry Security', 'webfydev-botsentry-security' ),
+		__( 'BotSentry', 'webfydev-botsentry-security' ),
 		'manage_options',
 		'botsentry-security',
 		'botsentry_render_admin_page',
@@ -119,7 +131,7 @@ add_action( 'admin_enqueue_scripts', 'botsentry_enqueue_admin_assets' );
 
 function botsentry_render_admin_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You do not have permission to access BotSentry Security.', 'botsentry-security' ) );
+		wp_die( esc_html__( 'You do not have permission to access BotSentry Security.', 'webfydev-botsentry-security' ) );
 	}
 	$wbss_ai_crawler_admin        = new Wbss_Ai_Crawler_Admin();
 	$wbss_search_engine_admin     = new Wbss_Search_Engine_Admin();
@@ -128,40 +140,40 @@ function botsentry_render_admin_page() {
 	$wbss_traffic_control_admin   = new Wbss_Traffic_Control_Admin();
 	$wbss_hardening_admin         = new Wbss_Hardening_Admin();
 	$wbss_settings_admin          = new Wbss_Settings_Admin();
-	$wbss_malware_scanner_admin  = new Wbss_Malware_Scanner_Admin();
+	$wbss_malware_scanner_admin   = new Wbss_Malware_Scanner_Admin();
 	?>
 	<div class="wrap botsentry-wp-wrap">
 		<?php $wbss_ai_crawler_admin->render_notices(); ?>
 		<?php $wbss_search_engine_admin->render_notices(); ?>
 		<?php $wbss_custom_user_agent_admin->render_notices(); ?>
-		<div id="botsentry-app" class="botsentry-app">
+		<div id="botsentry-app" class="botsentry-app" data-version="<?php echo esc_attr( BOTSENTRY_VERSION ); ?>">
 			<div class="botsentry-loading" role="status">
 				<span class="spinner is-active" aria-hidden="true"></span>
-				<?php esc_html_e( 'Loading BotSentry…', 'botsentry-security' ); ?>
+				<?php esc_html_e( 'Loading BotSentry…', 'webfydev-botsentry-security' ); ?>
 			</div>
 		</div>
 		<noscript>
 			<div class="notice notice-warning inline">
-				<p><?php esc_html_e( 'The BotSentry dashboard requires JavaScript. Saved rules still apply.', 'botsentry-security' ); ?></p>
+				<p><?php esc_html_e( 'The BotSentry dashboard requires JavaScript. Saved rules still apply.', 'webfydev-botsentry-security' ); ?></p>
 			</div>
 		</noscript>
 		<?php Wbss_Login_Admin::wbss_templates(); ?>
 		<template id="wbss-firewall-template"><?php Wbss_Firewall_Admin::wbss_render(); ?></template>
 		<template id="wbss-activity-template"><?php Wbss_Activity_Admin::wbss_render(); ?></template>
-		<template id="wbss-ai-crawler-template"><?php echo $wbss_ai_crawler_admin->render_fragment(); ?></template>
-		<template id="wbss-search-engine-template"><?php echo $wbss_search_engine_admin->render_fragment(); ?></template>
-		<template id="wbss-custom-user-agent-template"><?php echo $wbss_custom_user_agent_admin->render_fragment(); ?></template>
-		<template id="wbss-robots-txt-template"><?php echo $wbss_robots_txt_admin->render_fragment(); ?></template>
-		<template id="wbss-rate-limiting-template"><?php echo $wbss_traffic_control_admin->render_rate_limiting_fragment(); ?></template>
-		<template id="wbss-ip-management-template"><?php echo $wbss_traffic_control_admin->render_ip_management_fragment(); ?></template>
-		<template id="wbss-hardening-xmlrpc-template"><?php echo $wbss_hardening_admin->render_xmlrpc_fragment(); ?></template>
-		<template id="wbss-hardening-headers-template"><?php echo $wbss_hardening_admin->render_headers_fragment(); ?></template>
-		<template id="wbss-hardening-file-editor-template"><?php echo $wbss_hardening_admin->render_file_editor_fragment(); ?></template>
-		<template id="wbss-settings-general-template"><?php echo $wbss_settings_admin->render_general_fragment(); ?></template>
-		<template id="wbss-settings-privacy-template"><?php echo $wbss_settings_admin->render_privacy_fragment(); ?></template>
-		<template id="wbss-settings-advanced-template"><?php echo $wbss_settings_admin->render_advanced_fragment(); ?></template>
-		<template id="wbss-settings-tools-template"><?php echo $wbss_settings_admin->render_tools_fragment(); ?></template>
-		<template id="wbss-malware-scanner-template"><?php echo $wbss_malware_scanner_admin->render_fragment(); ?></template>
+		<template id="wbss-ai-crawler-template"><?php $wbss_ai_crawler_admin->render_fragment(); ?></template>
+		<template id="wbss-search-engine-template"><?php $wbss_search_engine_admin->render_fragment(); ?></template>
+		<template id="wbss-custom-user-agent-template"><?php $wbss_custom_user_agent_admin->render_fragment(); ?></template>
+		<template id="wbss-robots-txt-template"><?php $wbss_robots_txt_admin->render_fragment(); ?></template>
+		<template id="wbss-rate-limiting-template"><?php $wbss_traffic_control_admin->render_rate_limiting_fragment(); ?></template>
+		<template id="wbss-ip-management-template"><?php $wbss_traffic_control_admin->render_ip_management_fragment(); ?></template>
+		<template id="wbss-hardening-xmlrpc-template"><?php $wbss_hardening_admin->render_xmlrpc_fragment(); ?></template>
+		<template id="wbss-hardening-headers-template"><?php $wbss_hardening_admin->render_headers_fragment(); ?></template>
+		<template id="wbss-hardening-file-editor-template"><?php $wbss_hardening_admin->render_file_editor_fragment(); ?></template>
+		<template id="wbss-settings-general-template"><?php $wbss_settings_admin->render_general_fragment(); ?></template>
+		<template id="wbss-settings-privacy-template"><?php $wbss_settings_admin->render_privacy_fragment(); ?></template>
+		<template id="wbss-settings-advanced-template"><?php $wbss_settings_admin->render_advanced_fragment(); ?></template>
+		<template id="wbss-settings-tools-template"><?php $wbss_settings_admin->render_tools_fragment(); ?></template>
+		<template id="wbss-malware-scanner-template"><?php $wbss_malware_scanner_admin->render_fragment(); ?></template>
 	</div>
 	<?php
 }

@@ -17,11 +17,14 @@ final class Wbss_Two_Factor {
 		add_filter( 'authenticate', array( __CLASS__, 'wbss_auth' ), PHP_INT_MAX, 3 );
 		add_action( 'login_form', array( __CLASS__, 'wbss_field' ) );
 		add_action( 'woocommerce_login_form', array( __CLASS__, 'wbss_field' ) );
-		add_filter( 'login_form_middle', static function ( $html ) {
-			ob_start();
-			self::wbss_field();
-			return $html . ob_get_clean();
-		} );
+		add_filter(
+			'login_form_middle',
+			static function ( $html ) {
+				ob_start();
+				self::wbss_field();
+				return $html . ob_get_clean();
+			}
+		);
 		add_action( 'admin_notices', array( __CLASS__, 'wbss_notice' ) );
 	}
 
@@ -36,9 +39,12 @@ final class Wbss_Two_Factor {
 		wp_nonce_field( 'wbss_login', 'wbss_login_nonce', false );
 	}
 
-	public static function wbss_input( $key ) {
-		$value = $_POST[ $key ] ?? '';
-		return is_string( $value ) && strlen( $value ) <= 4096 ? wp_unslash( $value ) : '';
+	public static function wbss_input( $fields, $key ) {
+		if ( ! isset( $fields[ $key ] ) || ! is_string( $fields[ $key ] ) || strlen( $fields[ $key ] ) > 4096 ) {
+			return '';
+		}
+		$value = wp_unslash( $fields[ $key ] );
+		return sanitize_text_field( $value ) === $value ? $value : '';
 	}
 
 	public static function wbss_available() {
@@ -182,7 +188,7 @@ final class Wbss_Two_Factor {
 		}
 		$end = self::wbss_deadline( $user );
 		if ( $end ) {
-			echo '<div class="notice notice-warning"><p>' . esc_html( sprintf( __( 'Set up two-factor authentication by %s to keep signing in.', 'webfydev-botsentry-security' ), wp_date( 'Y-m-d H:i T', $end ) ) ) . ' <a href="' . esc_url( admin_url( 'profile.php#wbss-factor' ) ) . '">' . esc_html__( 'Open profile', 'webfydev-botsentry-security' ) . '</a></p></div>';
+			echo '<div class="notice notice-warning"><p>' . esc_html( __( 'Set up two-factor authentication to keep signing in. Deadline:', 'webfydev-botsentry-security' ) . ' ' . wp_date( 'Y-m-d H:i T', $end ) ) . ' <a href="' . esc_url( admin_url( 'profile.php#wbss-factor' ) ) . '">' . esc_html__( 'Open profile', 'webfydev-botsentry-security' ) . '</a></p></div>';
 		}
 	}
 
@@ -208,7 +214,7 @@ final class Wbss_Two_Factor {
 			}
 			return $user;
 		}
-		if ( wp_verify_nonce( self::wbss_input( 'wbss_login_nonce' ), 'wbss_login' ) && self::wbss_verify( $user->ID, self::wbss_input( 'wbss_code' ) ) ) {
+		if ( wp_verify_nonce( self::wbss_input( $_POST, 'wbss_login_nonce' ), 'wbss_login' ) && self::wbss_verify( $user->ID, self::wbss_input( $_POST, 'wbss_code' ) ) ) {
 			return $user;
 		}
 		return new WP_Error( 'wbss_factor', __( 'Enter a fresh authenticator or recovery code. After five failed attempts, wait five minutes.', 'webfydev-botsentry-security' ) );

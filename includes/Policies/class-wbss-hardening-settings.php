@@ -11,13 +11,13 @@ class Wbss_Hardening_Settings {
 
 	public static function get_referrer_policies() {
 		return array(
-			''                               => __( 'Off — keep the current behaviour', 'webfydev-botsentry-security' ),
+			''                                => __( 'Off — keep the current behaviour', 'webfydev-botsentry-security' ),
 			'strict-origin-when-cross-origin' => __( 'strict-origin-when-cross-origin — modern browser default', 'webfydev-botsentry-security' ),
-			'same-origin'                      => __( 'same-origin — send the full URL only to the same origin', 'webfydev-botsentry-security' ),
-			'strict-origin'                     => __( 'strict-origin — send only the origin cross-site', 'webfydev-botsentry-security' ),
-			'origin'                             => __( 'origin — send only the origin everywhere', 'webfydev-botsentry-security' ),
-			'no-referrer'                        => __( 'no-referrer — never send a referrer', 'webfydev-botsentry-security' ),
-			'origin-when-cross-origin'             => __( 'origin-when-cross-origin — legacy fallback', 'webfydev-botsentry-security' ),
+			'same-origin'                     => __( 'same-origin — send the full URL only to the same origin', 'webfydev-botsentry-security' ),
+			'strict-origin'                   => __( 'strict-origin — send only the origin cross-site', 'webfydev-botsentry-security' ),
+			'origin'                          => __( 'origin — send only the origin everywhere', 'webfydev-botsentry-security' ),
+			'no-referrer'                     => __( 'no-referrer — never send a referrer', 'webfydev-botsentry-security' ),
+			'origin-when-cross-origin'        => __( 'origin-when-cross-origin — legacy fallback', 'webfydev-botsentry-security' ),
 		);
 	}
 
@@ -38,9 +38,9 @@ class Wbss_Hardening_Settings {
 
 	public static function get_headers_defaults() {
 		return array(
-			'nosniff'        => false,
+			'nosniff'         => false,
 			'referrer_policy' => '',
-			'frame_options'  => '',
+			'frame_options'   => '',
 		);
 	}
 
@@ -97,9 +97,9 @@ class Wbss_Hardening_Settings {
 		}
 
 		return array(
-			'nosniff'        => ! empty( $stored['nosniff'] ),
+			'nosniff'         => ! empty( $stored['nosniff'] ),
 			'referrer_policy' => $referrer_policy,
-			'frame_options'  => $frame_options,
+			'frame_options'   => $frame_options,
 		);
 	}
 
@@ -119,9 +119,9 @@ class Wbss_Hardening_Settings {
 		}
 
 		return array(
-			'nosniff'        => ! empty( $input['nosniff'] ),
+			'nosniff'         => ! empty( $input['nosniff'] ),
 			'referrer_policy' => $referrer_policy,
-			'frame_options'  => $frame_options,
+			'frame_options'   => $frame_options,
 		);
 	}
 

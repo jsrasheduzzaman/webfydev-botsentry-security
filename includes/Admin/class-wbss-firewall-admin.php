@@ -13,8 +13,8 @@ final class Wbss_Firewall_Admin {
 		}
 		$config = array( 'enabled' => isset( $_POST['enabled'] ) );
 		foreach ( Wbss_Firewall::RULES as $rule ) {
-			$value = isset( $_POST[ $rule ] ) && is_string( $_POST[ $rule ] ) ? wp_unslash( $_POST[ $rule ] ) : '';
-			if ( ! in_array( $value, Wbss_Firewall::MODES, true ) ) {
+			$value = isset( $_POST[ $rule ] ) && is_string( $_POST[ $rule ] ) ? sanitize_key( wp_unslash( $_POST[ $rule ] ) ) : '';
+			if ( ! in_array( $value, Wbss_Firewall::MODES, true ) || $value !== $_POST[ $rule ] ) {
 				wp_send_json_error( null, 400 );
 			}
 			$config[ $rule ] = $value;

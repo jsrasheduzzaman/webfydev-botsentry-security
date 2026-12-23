@@ -46,42 +46,23 @@
 		});
 	}
 
-	function updatePreviewDom(data) {
-		var pre = document.getElementById('wbss-robots-preview-code');
-		var countEl = document.getElementById('wbss-robots-directive-count');
-		var badge = document.getElementById('wbss-robots-status-badge');
-		if (pre && typeof data.output === 'string') {
-			pre.textContent = data.output;
-		}
-		if (countEl && typeof data.directive_label === 'string') {
-			countEl.textContent = data.directive_label;
-		}
-		if (badge && typeof data.status_label === 'string') {
+	function updatePreviewDom(root, data, saved) {
+		var pre = root.querySelector('#wbss-robots-preview-code');
+		var count = root.querySelector('#wbss-robots-directive-count');
+		var badge = root.querySelector('#wbss-robots-status-badge');
+		pre.textContent = data.output;
+		count.textContent = data.directive_label;
+		if (saved) {
 			badge.textContent = data.status_label;
 			badge.className = 'bs-badge ' + (data.enabled ? 'bs-badge-green' : 'bs-badge-neutral');
 		}
-		var template = document.getElementById('wbss-robots-txt-template');
-		if (template && template.content) {
-			var tPre = template.content.querySelector('#wbss-robots-preview-code');
-			var tCount = template.content.querySelector('#wbss-robots-directive-count');
-			var tBadge = template.content.querySelector('#wbss-robots-status-badge');
-			if (tPre && typeof data.output === 'string') {
-				tPre.textContent = data.output;
-			}
-			if (tCount && typeof data.directive_label === 'string') {
-				tCount.textContent = data.directive_label;
-			}
-			if (tBadge && typeof data.status_label === 'string') {
-				tBadge.textContent = data.status_label;
-				tBadge.className = 'bs-badge ' + (data.enabled ? 'bs-badge-green' : 'bs-badge-neutral');
-			}
-		}
 	}
-	function sendRequest(form, action, onSuccess) {
+
+	function sendRequest(form, action) {
 		var cfg = getConfig();
-		var status = document.getElementById('wbss-robots-save-status');
-		var saveBtn = document.getElementById('wbss-robots-save');
-		var previewBtn = document.getElementById('wbss-robots-preview-btn');
+		var status = form.querySelector('#wbss-robots-save-status');
+		var controls = form.querySelectorAll('button, input[type="checkbox"]');
+		var saving = action === 'wbss_save_robots_txt';
 		var nonceInput = form.querySelector('input[name="_wpnonce"]');
 		var body = new window.URLSearchParams();
 		var settings = getFormSettings(form);
@@ -93,15 +74,9 @@
 			body.append('wbss_robots_txt_settings[' + key + ']', settings[key]);
 		});
 
-		if (status) {
-			status.textContent = action === 'wbss_preview_robots_txt' ? (cfg.messages.previewing || 'Updating preview…') : (cfg.messages.saving || 'Saving…');
-		}
-		if (saveBtn) {
-			saveBtn.disabled = true;
-		}
-		if (previewBtn) {
-			previewBtn.disabled = true;
-		}
+		status.className = 'wbss-save-status wbss-save-status-saving';
+		status.textContent = saving ? cfg.messages.saving : cfg.messages.previewing;
+		controls.forEach(function (control) { control.disabled = true; });
 
 		window.fetch(cfg.ajaxUrl, {
 			method: 'POST',
@@ -111,30 +86,26 @@
 		})
 			.then(function (response) { return response.json(); })
 			.then(function (json) {
-				if (json && json.success && json.data) {
-					updatePreviewDom(json.data);
-					if (typeof onSuccess === 'function') {
-						onSuccess(json.data);
-					}
-					if (status) {
-						status.textContent = json.data.message || cfg.messages.saved || 'Saved.';
-					}
-				} else if (status) {
-					status.textContent = (json && json.data && json.data.message) ? json.data.message : (cfg.messages.error || 'Could not save settings.');
+				if (!json || !json.success || !json.data) {
+					status.className = 'wbss-save-status wbss-save-status-error';
+					status.textContent = (json && json.data && json.data.message) || cfg.messages.error;
+					return;
 				}
+				updatePreviewDom(form.closest('.bs-panel'), json.data, saving);
+				var template = document.getElementById('wbss-robots-txt-template');
+				if (saving && template) {
+					syncTemplateFromForm(form);
+					updatePreviewDom(template.content, json.data, true);
+				}
+				status.className = 'wbss-save-status wbss-save-status-success';
+				status.textContent = json.data.message || cfg.messages.saved;
 			})
 			.catch(function () {
-				if (status) {
-					status.textContent = cfg.messages.error || 'Could not save settings.';
-				}
+				status.className = 'wbss-save-status wbss-save-status-error';
+				status.textContent = cfg.messages.error;
 			})
 			.finally(function () {
-				if (saveBtn) {
-					saveBtn.disabled = false;
-				}
-				if (previewBtn) {
-					previewBtn.disabled = false;
-				}
+				controls.forEach(function (control) { control.disabled = false; });
 			});
 	}
 
@@ -144,9 +115,7 @@
 			return;
 		}
 		event.preventDefault();
-		sendRequest(form, 'wbss_save_robots_txt', function () {
-			syncTemplateFromForm(form);
-		});
+		sendRequest(form, 'wbss_save_robots_txt');
 	});
 
 	document.addEventListener('click', function (event) {
@@ -173,9 +142,7 @@
 			resetForm.querySelector('#wbss-robots-include-search').checked = true;
 			resetForm.querySelector('#wbss-robots-include-custom-ua').checked = true;
 			resetForm.querySelector('#wbss-robots-include-allow').checked = false;
-			sendRequest(resetForm, 'wbss_save_robots_txt', function () {
-				syncTemplateFromForm(resetForm);
-			});
+			sendRequest(resetForm, 'wbss_save_robots_txt');
 		}
 	});
 
