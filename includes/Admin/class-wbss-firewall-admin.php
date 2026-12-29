@@ -37,7 +37,7 @@ final class Wbss_Firewall_Admin {
 				'SELECT rule_id, outcome, logged FROM %i WHERE category = %s AND logged > %d AND expires > %d ORDER BY logged DESC, id DESC LIMIT 5',
 				Wbss_Activity_Log::wbss_table(),
 				'firewall',
-				$now - min( 24, $privacy['event_retention_hours'] ) * HOUR_IN_SECONDS,
+				Wbss_Settings::wbss_event_cutoff( $now, $privacy['event_retention_hours'] ),
 				$now
 			),
 			ARRAY_A

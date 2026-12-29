@@ -56,7 +56,7 @@ final class Wbss_Activity_Admin {
 				<label><?php esc_html_e( 'Rule or full IP (if stored)', 'webfydev-botsentry-security' ); ?><input type="search" name="term" maxlength="100"></label>
 				<button class="button button-primary" type="submit"><span class="dashicons dashicons-filter" aria-hidden="true"></span><?php esc_html_e( 'Apply filters', 'webfydev-botsentry-security' ); ?></button>
 				<button class="bs-outline-button" type="submit" id="wbss-export"><span class="dashicons dashicons-download" aria-hidden="true"></span><?php esc_html_e( 'Export CSV', 'webfydev-botsentry-security' ); ?></button>
-				<button class="bs-danger-button" type="button" id="wbss-clear" data-confirm="<?php esc_attr_e( 'Permanently delete all activity and Overview statistics, including events outside these filters?', 'webfydev-botsentry-security' ); ?>"><span class="dashicons dashicons-trash" aria-hidden="true"></span><?php esc_html_e( 'Clear all activity', 'webfydev-botsentry-security' ); ?></button>
+				<button class="bs-danger-button" type="button" id="wbss-clear" data-nonce="<?php echo esc_attr( wp_create_nonce( 'wbss_clear_activity' ) ); ?>" data-confirm="<?php esc_attr_e( 'Permanently delete all activity and Overview statistics, including events outside these filters?', 'webfydev-botsentry-security' ); ?>"><span class="dashicons dashicons-trash" aria-hidden="true"></span><?php esc_html_e( 'Clear all activity', 'webfydev-botsentry-security' ); ?></button>
 			</form>
 			<p role="status" data-loaded="<?php esc_attr_e( 'Activity loaded.', 'webfydev-botsentry-security' ); ?>" data-loading="<?php esc_attr_e( 'Loading…', 'webfydev-botsentry-security' ); ?>" data-error="<?php esc_attr_e( 'Cannot load activity. Check your filters or reload the page.', 'webfydev-botsentry-security' ); ?>"></p>
 			<button type="button" class="bs-outline-button" id="wbss-newer" hidden><span class="dashicons dashicons-arrow-left-alt2" aria-hidden="true"></span><?php esc_html_e( 'Newer events', 'webfydev-botsentry-security' ); ?></button>
@@ -89,8 +89,7 @@ final class Wbss_Activity_Admin {
 			}
 		}
 		$now   = time();
-		$hours = 'custom' === $filters['period'] ? 24 : (int) $filters['period'];
-		$start = $now - min( $hours, 24, $settings['event_retention_hours'] ) * HOUR_IN_SECONDS;
+		$start = Wbss_Settings::wbss_event_cutoff( $now, $settings['event_retention_hours'] );
 		$end   = $now;
 		if ( 'custom' === $filters['period'] ) {
 			$from = self::wbss_date( $input['from'] );
@@ -100,6 +99,8 @@ final class Wbss_Activity_Admin {
 			}
 			$start = max( $start, $from->getTimestamp() - 1 );
 			$end   = min( $end, $to->modify( '+1 day' )->getTimestamp() - 1 );
+		} else {
+			$start = max( $start, $now - (int) $filters['period'] * HOUR_IN_SECONDS );
 		}
 		$provider = $input['provider'];
 		$term     = $input['term'];
@@ -126,11 +127,11 @@ final class Wbss_Activity_Admin {
 		}
 
 		$now   = time();
-		$hours = min( 24, max( 1, (int) $settings['event_retention_hours'] ) );
+		$hours = $settings['event_retention_hours'];
 		return array(
 			'available' => true,
 			'now'       => $now,
-			'start'     => $now - $hours * HOUR_IN_SECONDS,
+			'start'     => Wbss_Settings::wbss_event_cutoff( $now, $hours ),
 		);
 	}
 
@@ -148,7 +149,7 @@ final class Wbss_Activity_Admin {
 			);
 		}
 
-		if ( ! is_array( $ips ) || count( $ips ) > 2 * Wbss_Ip_Rules::MAX_RULES ) {
+		if ( ! is_array( $ips ) || count( $ips ) > 1000 ) {
 			return new WP_Error( 'invalid_ip_list', __( 'The IP list is invalid.', 'webfydev-botsentry-security' ) );
 		}
 
@@ -252,7 +253,7 @@ final class Wbss_Activity_Admin {
 
 	public static function wbss_handle() {
 		global $wpdb;
-		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'wbss_activity', '_wpnonce', false ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( 'wbss_activity', '_wpnonce', false ) ) {
 			self::wbss_invalid( 403 );
 		}
 		if ( '1' !== get_option( Wbss_Activity_Log::SCHEMA ) ) {
@@ -278,6 +279,9 @@ final class Wbss_Activity_Admin {
 			self::wbss_invalid();
 		}
 		if ( 'delete_all' === $task ) {
+			if ( ! isset( $_POST['wbss_clear_nonce'] ) || ! is_string( $_POST['wbss_clear_nonce'] ) || ! check_ajax_referer( 'wbss_clear_activity', 'wbss_clear_nonce', false ) ) {
+				self::wbss_invalid( 403 );
+			}
 			foreach ( array( Wbss_Activity_Log::wbss_table(), Wbss_Overview::wbss_table() ) as $table ) {
 				if ( false === $wpdb->query( $wpdb->prepare( 'DELETE FROM %i', $table ) ) ) {
 					self::wbss_invalid( 500 );
@@ -428,7 +432,7 @@ final class Wbss_Activity_Admin {
 		);
 		?>
 		<p><?php echo esc_html( $settings['logging_enabled'] ? __( 'Logging enabled.', 'webfydev-botsentry-security' ) : __( 'Logging disabled. Only previously recorded matches are shown.', 'webfydev-botsentry-security' ) ); ?>
-		<?php echo esc_html( __( 'Local event retention (hours):', 'webfydev-botsentry-security' ) . ' ' . $settings['event_retention_hours'] . '. ' . __( 'Longer ranges only include retained events, not dashboard totals. IP addresses can identify visitors. Manage collection in Settings → Privacy & Logs.', 'webfydev-botsentry-security' ) ); ?></p>
+		<?php echo esc_html( __( 'Local event retention:', 'webfydev-botsentry-security' ) . ' ' . Wbss_Settings::get_event_retention_options()[ $settings['event_retention_hours'] ] . '. ' . __( 'Longer ranges only include retained events, not dashboard totals. IP addresses can identify visitors. Manage collection in Settings → Privacy & Logs.', 'webfydev-botsentry-security' ) ); ?></p>
 		<?php if ( ! $rows ) : ?>
 			<p><?php esc_html_e( 'No retained rule matches for these filters.', 'webfydev-botsentry-security' ); ?></p>
 		<?php else : ?>

@@ -42,7 +42,7 @@ class Wbss_Traffic_Control_Admin {
 	}
 
 	public function ajax_save_rate_limiting() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -80,7 +80,7 @@ class Wbss_Traffic_Control_Admin {
 	}
 
 	public function ajax_add_ip_rule() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -96,7 +96,7 @@ class Wbss_Traffic_Control_Admin {
 		if ( empty( $result['success'] ) ) {
 			$errors = $this->get_error_messages();
 			$error  = isset( $result['error'] ) ? $result['error'] : 'save_failed';
-			$status = 'rule_limit_reached' === $error ? 409 : ( 'save_failed' === $error ? 500 : 400 );
+			$status = 'save_failed' === $error ? 500 : 400;
 			wp_send_json_error(
 				array(
 					'code'    => $error,
@@ -121,7 +121,7 @@ class Wbss_Traffic_Control_Admin {
 	}
 
 	public function ajax_delete_ip_rule() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -427,14 +427,13 @@ class Wbss_Traffic_Control_Admin {
 
 	private function get_error_messages() {
 		return array(
-			'invalid_ip'         => __( 'Enter a valid IPv4 or IPv6 address.', 'webfydev-botsentry-security' ),
-			'duplicate_ip'       => __( 'That IP address is already on this list.', 'webfydev-botsentry-security' ),
-			'rule_limit_reached' => __( 'IP rule limit reached. Remove a rule before adding another.', 'webfydev-botsentry-security' ),
-			'invalid_list_type'  => __( 'Choose either the Allow or Block list.', 'webfydev-botsentry-security' ),
-			'rule_not_found'     => __( 'That IP rule no longer exists. It may have been removed.', 'webfydev-botsentry-security' ),
-			'save_failed'        => __( 'Could not save this change. Please try again.', 'webfydev-botsentry-security' ),
-			'invalid_nonce'      => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ),
-			'forbidden'          => __( 'You do not have permission to manage Traffic Control.', 'webfydev-botsentry-security' ),
+			'invalid_ip'        => __( 'Enter a valid IPv4 or IPv6 address.', 'webfydev-botsentry-security' ),
+			'duplicate_ip'      => __( 'That IP address is already on this list.', 'webfydev-botsentry-security' ),
+			'invalid_list_type' => __( 'Choose either the Allow or Block list.', 'webfydev-botsentry-security' ),
+			'rule_not_found'    => __( 'That IP rule no longer exists. It may have been removed.', 'webfydev-botsentry-security' ),
+			'save_failed'       => __( 'Could not save this change. Please try again.', 'webfydev-botsentry-security' ),
+			'invalid_nonce'     => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ),
+			'forbidden'         => __( 'You do not have permission to manage Traffic Control.', 'webfydev-botsentry-security' ),
 		);
 	}
 }

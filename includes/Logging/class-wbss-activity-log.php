@@ -74,7 +74,7 @@ final class Wbss_Activity_Log {
 	public static function wbss_prune() {
 		global $wpdb;
 		$hours = Wbss_Settings::get_privacy_settings()['event_retention_hours'];
-		$count = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires <= %d OR logged <= %d LIMIT 1000', self::wbss_table(), time(), time() - $hours * HOUR_IN_SECONDS ) );
+		$count = $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE expires <= %d OR logged <= %d LIMIT 1000', self::wbss_table(), time(), Wbss_Settings::wbss_event_cutoff( time(), $hours ) ) );
 		if ( 1000 === $count && ! wp_next_scheduled( 'wbss_activity_backlog' ) ) {
 			wp_schedule_single_event( time() + 30, 'wbss_activity_backlog' );
 		}
@@ -126,7 +126,7 @@ final class Wbss_Activity_Log {
 	private static function wbss_record( $category, $rule, $name, $result, $ip ) {
 		global $wpdb;
 		$server = Wbss_Settings::wbss_sanitized_server();
-		$login = in_array( $category, array( 'brute_force', 'honeypot' ), true );
+		$login  = in_array( $category, array( 'brute_force', 'honeypot' ), true );
 		if ( ! $login && ( 'wp-login.php' === ( $GLOBALS['pagenow'] ?? '' ) || ( isset( $_POST['wbss_probe'] ) && is_string( $_POST['wbss_probe'] ) && current_user_can( 'manage_options' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['wbss_probe'] ) ), 'wbss_probe' ) ) ) ) {
 			return;
 		}
@@ -152,7 +152,7 @@ final class Wbss_Activity_Log {
 			self::wbss_table(),
 			array(
 				'logged'   => $now,
-				'expires'  => $now + min( 24, $options['event_retention_hours'] ) * HOUR_IN_SECONDS,
+				'expires'  => $options['event_retention_hours'] ? $now + $options['event_retention_hours'] * HOUR_IN_SECONDS : PHP_INT_MAX,
 				'category' => sanitize_key( $category ),
 				'rule_id'  => sanitize_text_field( $rule ),
 				'provider' => sanitize_text_field( $name ),

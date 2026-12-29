@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class Wbss_Ip_Rules {
 
-	const MAX_RULES       = 500;
+	const MAX_RULES       = PHP_INT_MAX;
 	const MAX_NOTE_LENGTH = 200;
 	const PRO_API_VERSION = 2;
 
@@ -171,31 +171,6 @@ class Wbss_Ip_Rules {
 			}
 		}
 
-		if ( count( $rules ) >= self::MAX_RULES ) {
-			$expired = array();
-			foreach ( $rules as $index => $stored_rule ) {
-				$expiry = self::get_expiry( $stored_rule );
-				if ( null !== $expiry && $expiry > 0 && $expiry <= $now ) {
-					$expired[ $index ] = isset( $stored_rule['created'] ) && is_numeric( $stored_rule['created'] ) ? (int) $stored_rule['created'] : 0;
-				}
-			}
-			asort( $expired );
-			foreach ( array_keys( $expired ) as $index ) {
-				unset( $rules[ $index ] );
-				if ( count( $rules ) < self::MAX_RULES ) {
-					break;
-				}
-			}
-			$rules = array_values( $rules );
-		}
-
-		if ( count( $rules ) >= self::MAX_RULES ) {
-			return array(
-				'success' => false,
-				'error'   => 'rule_limit_reached',
-			);
-		}
-
 		$rule = array(
 			'id'      => 'wbss_ip_' . strtolower( wp_generate_password( 12, false, false ) ),
 			'ip'      => $ip,
@@ -262,8 +237,8 @@ class Wbss_Ip_Rules {
 			);
 		}
 
-		$note       = self::normalize_note( $note );
-		$rules      = self::get_stored_rules( $type );
+		$note  = self::normalize_note( $note );
+		$rules = self::get_stored_rules( $type );
 		$index = null;
 		if ( $type !== $new_type ) {
 			foreach ( self::get_stored_rules( $new_type ) as $target_rule ) {
@@ -315,38 +290,7 @@ class Wbss_Ip_Rules {
 			$rules[ $index ] = $rule;
 			update_option( $options[ $type ], array_values( $rules ) );
 		} else {
-			$target_rules = self::get_stored_rules( $new_type );
-			if ( count( self::get_rules( $new_type ) ) >= self::MAX_RULES ) {
-				return array(
-					'success' => false,
-					'error'   => 'rule_limit_reached',
-				);
-			}
-
-			if ( count( $target_rules ) >= self::MAX_RULES ) {
-				$expired = array();
-				foreach ( $target_rules as $target_index => $stored_rule ) {
-					$expiry = self::get_expiry( $stored_rule );
-					if ( null !== $expiry && $expiry > 0 && $expiry <= time() ) {
-						$expired[ $target_index ] = isset( $stored_rule['created'] ) && is_numeric( $stored_rule['created'] ) ? (int) $stored_rule['created'] : 0;
-					}
-				}
-				asort( $expired );
-				foreach ( array_keys( $expired ) as $target_index ) {
-					unset( $target_rules[ $target_index ] );
-					if ( count( $target_rules ) < self::MAX_RULES ) {
-						break;
-					}
-				}
-				$target_rules = array_values( $target_rules );
-			}
-			if ( count( $target_rules ) >= self::MAX_RULES ) {
-				return array(
-					'success' => false,
-					'error'   => 'rule_limit_reached',
-				);
-			}
-
+			$target_rules   = self::get_stored_rules( $new_type );
 			$target_rules[] = $rule;
 			update_option( $options[ $new_type ], $target_rules );
 			$target_saved = false;

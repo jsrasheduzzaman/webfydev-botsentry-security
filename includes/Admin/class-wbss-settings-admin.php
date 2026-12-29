@@ -41,7 +41,7 @@ class Wbss_Settings_Admin {
 	}
 
 	public function ajax_save_settings() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -73,7 +73,7 @@ class Wbss_Settings_Admin {
 			$saved = Wbss_Settings::save_privacy_settings(
 				array(
 					'logging_enabled'          => isset( $_POST['logging_enabled'] ) ? absint( $_POST['logging_enabled'] ) : 0,
-					'event_retention_hours'    => isset( $_POST['event_retention_hours'] ) ? absint( $_POST['event_retention_hours'] ) : 0,
+					'event_retention_hours'    => isset( $_POST['event_retention_hours'] ) && is_string( $_POST['event_retention_hours'] ) ? sanitize_text_field( wp_unslash( $_POST['event_retention_hours'] ) ) : null,
 					'aggregate_retention_days' => isset( $_POST['aggregate_retention_days'] ) ? absint( $_POST['aggregate_retention_days'] ) : 0,
 					'ip_storage'               => isset( $_POST['ip_storage'] ) && is_string( $_POST['ip_storage'] ) ? sanitize_text_field( wp_unslash( $_POST['ip_storage'] ) ) : 'hash',
 				)
@@ -116,7 +116,7 @@ class Wbss_Settings_Admin {
 		);
 	}
 	public function ajax_reset_settings() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -273,7 +273,7 @@ class Wbss_Settings_Admin {
 						<span><?php esc_html_e( 'Keep Activity events for', 'webfydev-botsentry-security' ); ?></span>
 						<select name="event_retention_hours">
 							<?php foreach ( Wbss_Settings::get_event_retention_options() as $hours => $label ) : ?>
-								<option value="<?php echo esc_attr( $hours ); ?>" <?php selected( $settings['event_retention_hours'], $hours ); ?>><?php echo esc_html( $hours . ' ' . _n( 'hour', 'hours', $hours, 'webfydev-botsentry-security' ) ); ?></option>
+								<option value="<?php echo esc_attr( $hours ); ?>" <?php selected( $settings['event_retention_hours'], $hours ); ?>><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
 					</label>
@@ -289,7 +289,7 @@ class Wbss_Settings_Admin {
 				<?php $this->wbss_choices( 'ip_storage', $settings['ip_storage'], __( 'IP address storage', 'webfydev-botsentry-security' ), $this->wbss_ip_modes() ); ?>
 				<div class="bs-info-note">
 					<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
-					<span><?php esc_html_e( 'IP settings apply only to new events. Overview totals contain no visitor details. Clearing all Activity removes both events and totals.', 'webfydev-botsentry-security' ); ?></span>
+					<span><?php esc_html_e( 'Longer retention applies only to new events. Until cleared can grow the database indefinitely. Shortening retention can delete older events. IP settings apply only to new events. Overview totals contain no visitor details. Clearing all Activity removes both events and totals.', 'webfydev-botsentry-security' ); ?></span>
 				</div>
 				<?php $this->wbss_preference_actions( 'privacy', __( 'Save privacy preferences', 'webfydev-botsentry-security' ) ); ?>
 			</form>
@@ -415,7 +415,7 @@ class Wbss_Settings_Admin {
 	}
 
 	public function ajax_export_settings() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -501,7 +501,7 @@ class Wbss_Settings_Admin {
 	}
 
 	public function ajax_import_settings() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 
@@ -638,7 +638,7 @@ class Wbss_Settings_Admin {
 	}
 
 	public function ajax_compatibility_check() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 

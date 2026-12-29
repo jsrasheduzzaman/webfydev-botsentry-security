@@ -6,7 +6,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Wbss_Custom_User_Agent_Rules {
 
 	const OPTION           = 'wbss_custom_user_agent_rules';
-	const MAX_RULES        = 100;
 	const MAX_NAME_LENGTH  = 100;
 	const MAX_VALUE_LENGTH = 256;
 
@@ -128,11 +127,7 @@ class Wbss_Custom_User_Agent_Rules {
 	}
 
 	public static function add_rule( $fields ) {
-		$rules = self::get_rules();
-		if ( count( $rules ) >= self::MAX_RULES ) {
-			return false;
-		}
-
+		$rules           = self::get_rules();
 		$rule            = $fields;
 		$rule['id']      = 'wbss_ua_' . strtolower( wp_generate_password( 12, false, false ) );
 		$rule['enabled'] = true;

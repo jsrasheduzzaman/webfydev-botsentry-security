@@ -53,9 +53,23 @@ class Wbss_Settings {
 
 	public static function get_event_retention_options() {
 		return array(
-			1  => __( '1 hour — minimal footprint', 'webfydev-botsentry-security' ),
-			24 => __( '24 hours — Free edition limit', 'webfydev-botsentry-security' ),
+			1   => __( '1 hour', 'webfydev-botsentry-security' ),
+			24  => __( '24 hours', 'webfydev-botsentry-security' ),
+			168 => __( '7 days', 'webfydev-botsentry-security' ),
+			720 => __( '30 days', 'webfydev-botsentry-security' ),
+			0   => __( 'Until cleared', 'webfydev-botsentry-security' ),
 		);
+	}
+
+	public static function wbss_event_cutoff( $now, $hours ) {
+		return $hours ? $now - $hours * HOUR_IN_SECONDS : 0;
+	}
+
+	private static function wbss_event_hours( $value ) {
+		if ( ( is_int( $value ) || is_string( $value ) ) && isset( self::get_event_retention_options()[ $value ] ) ) {
+			return (int) $value;
+		}
+		return self::get_privacy_defaults()['event_retention_hours'];
 	}
 
 	public static function get_aggregate_retention_options() {
@@ -122,15 +136,10 @@ class Wbss_Settings {
 		}
 
 		$defaults          = self::get_privacy_defaults();
-		$event_options     = array_map( 'strval', array_keys( self::get_event_retention_options() ) );
 		$aggregate_options = array_map( 'strval', array_keys( self::get_aggregate_retention_options() ) );
 		$ip_options        = array_keys( self::get_ip_storage_options() );
 
-		$event_retention = isset( $stored['event_retention_hours'] ) ? (string) absint( $stored['event_retention_hours'] ) : (string) $defaults['event_retention_hours'];
-		if ( ! in_array( $event_retention, $event_options, true ) ) {
-			$event_retention = (string) $defaults['event_retention_hours'];
-		}
-
+		$event_retention     = self::wbss_event_hours( $stored['event_retention_hours'] ?? null );
 		$aggregate_retention = isset( $stored['aggregate_retention_days'] ) ? (string) absint( $stored['aggregate_retention_days'] ) : (string) $defaults['aggregate_retention_days'];
 		if ( ! in_array( $aggregate_retention, $aggregate_options, true ) ) {
 			$aggregate_retention = (string) $defaults['aggregate_retention_days'];
@@ -151,15 +160,10 @@ class Wbss_Settings {
 
 	public static function sanitize_privacy_settings( $input ) {
 		$input             = is_array( $input ) ? $input : array();
-		$event_options     = array_map( 'strval', array_keys( self::get_event_retention_options() ) );
 		$aggregate_options = array_map( 'strval', array_keys( self::get_aggregate_retention_options() ) );
 		$ip_options        = array_keys( self::get_ip_storage_options() );
 
-		$event_retention = isset( $input['event_retention_hours'] ) ? (string) absint( $input['event_retention_hours'] ) : '24';
-		if ( ! in_array( $event_retention, $event_options, true ) ) {
-			$event_retention = '24';
-		}
-
+		$event_retention     = self::wbss_event_hours( $input['event_retention_hours'] ?? null );
 		$aggregate_retention = isset( $input['aggregate_retention_days'] ) ? (string) absint( $input['aggregate_retention_days'] ) : '30';
 		if ( ! in_array( $aggregate_retention, $aggregate_options, true ) ) {
 			$aggregate_retention = '30';

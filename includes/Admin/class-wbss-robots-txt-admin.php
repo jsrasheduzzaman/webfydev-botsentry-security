@@ -91,7 +91,7 @@ class Wbss_Robots_Txt_Admin {
 	}
 
 	private function verify_ajax_and_get_settings() {
-		if ( ! check_ajax_referer( self::SETTINGS_GROUP . '-options', '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::SETTINGS_GROUP . '-options', '_wpnonce', false ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Your session expired. Reload the page and try again.', 'webfydev-botsentry-security' ) ),
 				403

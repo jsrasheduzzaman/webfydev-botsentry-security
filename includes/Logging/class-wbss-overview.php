@@ -112,7 +112,7 @@ final class Wbss_Overview {
 
 	public static function wbss_load() {
 		global $wpdb;
-		if ( ! current_user_can( 'manage_options' ) || ! check_ajax_referer( 'wbss_overview', 'nonce', false ) ) {
+		if ( ! current_user_can( 'manage_options' ) || ! isset( $_POST['nonce'] ) || ! is_string( $_POST['nonce'] ) || ! check_ajax_referer( 'wbss_overview', 'nonce', false ) ) {
 			wp_send_json_error( null, 403 );
 		}
 		$options = Wbss_Settings::get_privacy_settings();
@@ -188,7 +188,7 @@ final class Wbss_Overview {
 		}
 		$data['days'] = array_values( $daily );
 		$now          = time();
-		$events       = $wpdb->get_results( $wpdb->prepare( "SELECT logged,provider,path,category,outcome FROM %i WHERE logged > %d AND expires > %d AND outcome IN ('blocked','limited') ORDER BY logged DESC,id DESC LIMIT 5", Wbss_Activity_Log::wbss_table(), $now - $hours * HOUR_IN_SECONDS, $now ), ARRAY_A );
+		$events       = $wpdb->get_results( $wpdb->prepare( "SELECT logged,provider,path,category,outcome FROM %i WHERE logged > %d AND expires > %d AND outcome IN ('blocked','limited') ORDER BY logged DESC,id DESC LIMIT 5", Wbss_Activity_Log::wbss_table(), Wbss_Settings::wbss_event_cutoff( $now, $hours ), $now ), ARRAY_A );
 		if ( $wpdb->last_error ) {
 			wp_send_json_error( null, 503 );
 		}

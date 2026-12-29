@@ -96,7 +96,7 @@ class Wbss_Custom_User_Agent_Admin {
 		if ( empty( $result['success'] ) ) {
 			$errors = $this->get_error_messages();
 			$error  = $result['error'];
-			$status = 'rule_not_found' === $error ? 404 : ( 'rule_limit_reached' === $error ? 409 : ( 'save_failed' === $error ? 500 : 400 ) );
+			$status = 'rule_not_found' === $error ? 404 : ( 'save_failed' === $error ? 500 : 400 );
 			wp_send_json_error(
 				array(
 					'code'    => $error,
@@ -484,8 +484,11 @@ class Wbss_Custom_User_Agent_Admin {
 
 	private function get_post_rule_id( $action ) {
 		if ( ! wp_doing_ajax() ) {
+			if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) ) {
+				wp_nonce_ays( $action );
+			}
 			check_admin_referer( $action );
-		} elseif ( ! check_ajax_referer( $action, '_wpnonce', false ) ) {
+		} elseif ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( $action, '_wpnonce', false ) ) {
 			$this->wbss_nonce_error();
 		}
 		return isset( $_POST['wbss_ua_rule_id'] ) && is_string( $_POST['wbss_ua_rule_id'] ) ? sanitize_key( wp_unslash( $_POST['wbss_ua_rule_id'] ) ) : '';
@@ -503,8 +506,12 @@ class Wbss_Custom_User_Agent_Admin {
 
 	private function save_submitted_rule() {
 		if ( ! wp_doing_ajax() ) {
-			check_admin_referer( 'wbss_custom_user_agent_save', isset( $_POST['wbss_ua_edit_nonce'] ) ? 'wbss_ua_edit_nonce' : '_wpnonce' );
-		} elseif ( ! check_ajax_referer( 'wbss_custom_user_agent_save', '_wpnonce', false ) ) {
+			$field = isset( $_POST['wbss_ua_edit_nonce'] ) ? 'wbss_ua_edit_nonce' : '_wpnonce';
+			if ( ! isset( $_POST[ $field ] ) || ! is_string( $_POST[ $field ] ) ) {
+				wp_nonce_ays( 'wbss_custom_user_agent_save' );
+			}
+			check_admin_referer( 'wbss_custom_user_agent_save', $field );
+		} elseif ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( 'wbss_custom_user_agent_save', '_wpnonce', false ) ) {
 			$this->wbss_nonce_error();
 		}
 		$has_rule_id = isset( $_POST['wbss_ua_rule_id'] );
@@ -563,13 +570,6 @@ class Wbss_Custom_User_Agent_Admin {
 			);
 		}
 
-		if ( count( Wbss_Custom_User_Agent_Rules::get_rules() ) >= Wbss_Custom_User_Agent_Rules::MAX_RULES ) {
-			return array(
-				'success' => false,
-				'error'   => 'rule_limit_reached',
-			);
-		}
-
 		$new_id = Wbss_Custom_User_Agent_Rules::add_rule( $validated['rule'] );
 		if ( false === $new_id ) {
 			return array(
@@ -603,7 +603,6 @@ class Wbss_Custom_User_Agent_Admin {
 			'invalid_match_type'  => __( 'Please choose a valid match type.', 'webfydev-botsentry-security' ),
 			'invalid_action'      => __( 'Please choose a valid action: Allow, Monitor or Block.', 'webfydev-botsentry-security' ),
 			'rule_not_found'      => __( 'That custom rule no longer exists. It may have been deleted.', 'webfydev-botsentry-security' ),
-			'rule_limit_reached'  => __( 'Custom rule limit reached. Delete a rule before adding another.', 'webfydev-botsentry-security' ),
 			'save_failed'         => __( 'Could not save this custom rule. Please try again.', 'webfydev-botsentry-security' ),
 		);
 	}

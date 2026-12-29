@@ -37,7 +37,7 @@ class Wbss_Hardening_Admin {
 	}
 
 	public function ajax_save_hardening() {
-		if ( ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
+		if ( ! isset( $_POST['_wpnonce'] ) || ! is_string( $_POST['_wpnonce'] ) || ! check_ajax_referer( self::NONCE_ACTION, '_wpnonce', false ) ) {
 			$this->send_nonce_error();
 		}
 

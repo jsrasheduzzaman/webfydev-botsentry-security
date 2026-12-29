@@ -256,7 +256,10 @@ class Wbss_Robots_Txt_Integration {
 	}
 
 	public static function get_compatibility_status() {
-		$physical_file       = file_exists( ABSPATH . 'robots.txt' );
+		if ( ! function_exists( 'get_home_path' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		$physical_file       = file_exists( get_home_path() . 'robots.txt' );
 		$blog_public         = '0' !== (string) get_option( 'blog_public', '1' );
 		$other_filter_owners = self::detect_other_robots_filters();
 		$ai_master           = class_exists( 'Wbss_Ai_Crawler_Policies' ) ? Wbss_Ai_Crawler_Policies::is_enabled() : false;

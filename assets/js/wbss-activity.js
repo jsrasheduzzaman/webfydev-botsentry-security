@@ -36,6 +36,7 @@
 				let message = '';
 				if (direction === 'clear') {
 					body.set('task', 'delete_all');
+					body.set('wbss_clear_nonce', clear.dataset.nonce);
 					message = await wbssRequest(body);
 					form.reset();
 					wbssDates();

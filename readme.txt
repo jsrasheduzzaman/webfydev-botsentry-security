@@ -1,5 +1,5 @@
 === Webfydev BotSentry Security ===
-Contributors: botsentry
+Contributors: jsrasheduzzaman, webfydev
 Tags: security, bot protection, firewall, 2fa, malware scanner
 Requires at least: 6.2
 Tested up to: 7.2
@@ -66,7 +66,7 @@ Deactivation retains settings and records. Uninstall removes plugin settings, sc
 
 == Privacy and data storage ==
 
-Logging is on by default. Activity stores the time, rule, decision and, where applicable, a filtered path, method, User-Agent and masked IP address locally. Detailed retention is 1 or 24 hours. IP storage can be masked, hashed or full. Changes apply to new events. IP addresses and exported records may contain personal data.
+Logging is on by default. Activity stores the time, rule, decision and, where applicable, a filtered path, method, User-Agent and masked IP address locally. Detailed events are kept for 24 hours by default. Choose 1 hour, 24 hours, 7 days, 30 days or Until cleared. Until cleared allows indefinite database growth. Increasing retention applies only to new events; shortening it can remove earlier records. IP storage can be masked, hashed or full. Changes apply to new events. IP addresses and exported records may contain personal data.
 
 Overview retains daily counts for 7 or 30 days without visitor details. Turning off logging stops new Activity events and daily counts, not enforcement or its operational counters. Clearing all Activity also clears Overview totals. Expired records are removed in batches by WordPress scheduled tasks.
 
@@ -74,9 +74,10 @@ Enabled login and traffic controls use local settings, user metadata and counter
 
 == External services ==
 
-A manual malware scan requests official checksums from the WordPress.org Core Checksums API when cached checksums are unavailable. The request includes the installed WordPress version and locale. WordPress.org receives normal HTTP request metadata. File contents are compared locally, not uploaded. If the request fails, the scanner reports that core integrity verification is incomplete.
+A manual malware scan requests official checksums from the WordPress.org Core Checksums API when cached checksums are unavailable. The request includes the installed WordPress version and locale. WordPress.org receives normal HTTP request metadata, which can include the server IP address and site URL. No account or license key is required. File contents are compared locally, not uploaded. If the request fails, the scanner reports that core integrity verification is incomplete.
 
 * Service: https://api.wordpress.org/core/checksums/1.0/
+* API documentation: https://developer.wordpress.org/reference/functions/get_core_checksums/
 * Privacy: https://wordpress.org/about/privacy/
 
 == Changelog ==
