@@ -24,7 +24,10 @@ final class Wbss_Login_Route {
 		foreach ( array( 'category_base', 'tag_base' ) as $base ) {
 			$reserved[] = trim( (string) get_option( $base ), '/' );
 		}
-		return ! in_array( $slug, $reserved, true ) && ! file_exists( ABSPATH . $slug ) && ! get_page_by_path( $slug, OBJECT, get_post_types( array( 'public' => true ) ) );
+		if ( ! function_exists( 'get_home_path' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
+		return ! in_array( $slug, $reserved, true ) && ! file_exists( get_home_path() . $slug ) && ! get_page_by_path( $slug, OBJECT, get_post_types( array( 'public' => true ) ) );
 	}
 
 	private static function wbss_nocache() {
@@ -71,7 +74,7 @@ final class Wbss_Login_Route {
 		if ( is_admin() && in_array( $GLOBALS['pagenow'] ?? '', array( 'admin-post.php', 'async-upload.php', 'load-styles.php', 'load-scripts.php' ), true ) ) {
 			return;
 		}
-		if ( is_admin() || $base . '/wp-admin' === $path ) {
+		if ( is_admin() || untrailingslashit( wp_parse_url( admin_url(), PHP_URL_PATH ) ) === $path ) {
 			self::wbss_nocache();
 			status_header( 404 );
 			exit;

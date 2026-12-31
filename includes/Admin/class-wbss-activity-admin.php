@@ -271,7 +271,7 @@ final class Wbss_Activity_Admin {
 			$input[ $key ] = $value;
 		}
 		$csv = 'admin_post_wbss_activity_csv' === current_action();
-		if ( $input['action'] !== ( $csv ? 'wbss_activity_csv' : 'wbss_activity' ) ) {
+		if ( ( $csv ? 'wbss_activity_csv' : 'wbss_activity' ) !== $input['action'] ) {
 			self::wbss_invalid();
 		}
 		$task = $input['task'];

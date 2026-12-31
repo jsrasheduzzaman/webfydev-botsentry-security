@@ -35,7 +35,7 @@ BotSentry runs inside WordPress. It cannot inspect requests served entirely by a
 == Installation ==
 
 1. Back up your site and confirm you have a way to restore administrator access.
-2. In WordPress, go to Plugins > Add New Plugin > Upload Plugin. Choose the plugin ZIP, install and activate it. Alternatively, upload the webfydev-botsentry-security directory to wp-content/plugins and activate it.
+2. In WordPress, go to Plugins > Add New Plugin > Upload Plugin. Choose the plugin ZIP, install and activate it.
 3. Open BotSentry > Settings > Privacy & Logs. Review local logging before collecting activity on a production site.
 4. Review Crawler Management and start new rules in Monitor. Leave the firewall and rate limiting off until you have reviewed their settings.
 5. Use Activity to check matches. Test any blocking or login change in a separate browser before closing your administrator session.

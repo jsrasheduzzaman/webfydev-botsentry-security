@@ -160,7 +160,7 @@ final class Wbss_Login_Admin {
 	}
 
 	private static function wbss_policy( $user, $roles, $fields ) {
-		$days  = Wbss_Two_Factor::wbss_input( $fields, 'days' );
+		$days = Wbss_Two_Factor::wbss_input( $fields, 'days' );
 		if ( ! is_array( $roles ) || ! in_array( $days, array( '7', '14', '30' ), true ) || '1' !== Wbss_Two_Factor::wbss_input( $fields, 'policy_form' ) ) {
 			self::wbss_error();
 		}

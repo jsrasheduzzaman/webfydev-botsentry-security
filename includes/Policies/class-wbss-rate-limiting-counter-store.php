@@ -7,8 +7,8 @@ class Wbss_Rate_Limiting_Counter_Store {
 
 	const PRO_API_VERSION = 1;
 	const SCHEMA_VERSION  = '1.5.0';
-	const SCHEMA_OPTION  = 'wbss_rate_counter_schema';
-	const PRUNE_INTERVAL = 86400;
+	const SCHEMA_OPTION   = 'wbss_rate_counter_schema';
+	const PRUNE_INTERVAL  = 86400;
 
 	public static function init() {
 		add_action( 'admin_init', array( __CLASS__, 'ensure_table' ) );
@@ -84,11 +84,11 @@ class Wbss_Rate_Limiting_Counter_Store {
 		}
 
 		global $wpdb;
-		$table          = self::table_name();
-		$ip_key         = hash_hmac( 'sha256', $ip . "\0" . $bucket, wp_salt( 'auth' ) );
-		$now            = time();
-		$cutoff         = $now - $window_seconds;
-		$query_result   = $wpdb->query(
+		$table        = self::table_name();
+		$ip_key       = hash_hmac( 'sha256', $ip . "\0" . $bucket, wp_salt( 'auth' ) );
+		$now          = time();
+		$cutoff       = $now - $window_seconds;
+		$query_result = $wpdb->query(
 			$wpdb->prepare(
 				'INSERT INTO %i (ip_key, window_start, hit_count, cooldown_until) VALUES (%s, %d, 1, 0)
 				ON DUPLICATE KEY UPDATE

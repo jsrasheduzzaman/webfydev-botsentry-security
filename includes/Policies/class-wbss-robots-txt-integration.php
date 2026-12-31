@@ -286,10 +286,8 @@ class Wbss_Robots_Txt_Integration {
 		if ( '0' === $is_public ) {
 			$base_output .= "Disallow: /\n";
 		} else {
-			$site_url     = wp_parse_url( site_url() );
-			$path         = ( ! empty( $site_url['path'] ) ) ? $site_url['path'] : '';
-			$base_output .= "Disallow: {$path}/wp-admin/\n";
-			$base_output .= "Allow: {$path}/wp-admin/admin-ajax.php\n";
+			$base_output .= 'Disallow: ' . wp_parse_url( admin_url(), PHP_URL_PATH ) . "\n";
+			$base_output .= 'Allow: ' . wp_parse_url( admin_url( 'admin-ajax.php' ), PHP_URL_PATH ) . "\n";
 		}
 
 		$was_hooked = has_filter( 'robots_txt', array( __CLASS__, 'filter_robots_txt' ) );

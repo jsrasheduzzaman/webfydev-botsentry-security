@@ -413,7 +413,7 @@
 .bs-threat-meta small { margin-top:3px; color:#a0aab7; font-size:7px; }
 .bs-panel-footer-note { margin-top:9px; padding-top:9px; border-top:1px solid #eff2f6; color:#a0aab7; font-size:8px; }
 .bs-dashboard-feed-grid { grid-template-columns:minmax(0,1.2fr) minmax(280px,.8fr); }
-.bs-page-header { background: #1d4eb7; padding: 50px 25px; border: 1px solid var(--bs-line); border-radius: 10px; }
+.bs-page-header { background: #1d4eb7; padding: 30px 25px; border: 1px solid var(--bs-line); border-radius: 10px; }
 .bs-eyebrow { background: #fff; max-width: fit-content; padding: 6px 15px; border-radius: 30px; color: #1d4eb7; }
 .bs-page-header .notice {	display: none; }
 /* Crawler rules: card layout, explicit rule state, and accessible custom checkboxes. */
